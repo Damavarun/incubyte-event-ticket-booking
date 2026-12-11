@@ -171,3 +171,87 @@ test('a request without a token receives 401 when creating an event', async (t) 
 
   assert.equal(response.status, 401);
 });
+
+for (const path of ['/api/events', '/api/events/search']) {
+  test(`GET ${path} requires a valid bearer token`, async (t) => {
+    const db = new DatabaseSync(':memory:');
+    t.after(() => db.close());
+    const app = createApp(db);
+    const missing = await requestJson(app, path);
+    const invalid = await requestJson(app, path, undefined, 'Bearer invalid');
+
+    assert.deepEqual([missing.status, invalid.status], [401, 401]);
+  });
+}
+
+const listingClock = '2030-06-01T00:00:00.000Z';
+const upcomingFixtures = [
+  eventDetails,
+  { ...eventDetails, code: 'OTHER-NAME', name: 'Evening Blues' },
+  { ...eventDetails, code: 'OTHER-VENUE', venue: 'Riverside Theater' },
+  { ...eventDetails, code: 'OTHER-CATEGORY', category: 'Theater' },
+  { ...eventDetails, code: 'EARLIER', startsAt: '2030-06-10T18:00:00.000Z' },
+  { ...eventDetails, code: 'LATER', startsAt: '2030-06-20T18:00:00.000Z' },
+  { ...eventDetails, code: 'CHEAPER', priceCents: 2400 },
+  { ...eventDetails, code: 'PRICIER', priceCents: 2600 },
+];
+
+function seedEventListings(db: DatabaseSync) {
+  const insert = db.prepare(`
+    INSERT INTO events (code, name, venue, category, starts_at, price_cents, available_seats)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+  `);
+  const events = [
+    ...upcomingFixtures,
+    { ...eventDetails, code: 'PAST', startsAt: '2030-05-31T18:00:00.000Z' },
+    { ...eventDetails, code: 'STARTING-NOW', startsAt: listingClock },
+  ];
+  for (const event of events) {
+    insert.run(event.code, event.name, event.venue, event.category, event.startsAt, event.priceCents, event.availableSeats);
+  }
+}
+
+test('GET /api/events lists upcoming events and excludes past and already-starting events', async (t) => {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  const app = createApp(db, () => Date.parse(listingClock));
+  seedEventListings(db);
+  const authorization = await signInForEventTest(app, db, 'customer');
+
+  const response = await requestJson(app, '/api/events', undefined, authorization);
+
+  assert.equal(response.status, 200);
+  const expected = upcomingFixtures.map((event, index) => ({ id: index + 1, ...event }));
+  assert.deepEqual(response.body.sort((a, b) => a.id - b.id), expected);
+});
+
+const dateRange = { from: eventDetails.startsAt, to: eventDetails.startsAt };
+const priceRange = { minPrice: '25', maxPrice: '25' };
+const combinedFilters = { name: 'Jazz', venue: 'City Hall', category: 'Music', ...dateRange, ...priceRange };
+const searchCases = [
+  { label: 'name', filters: { name: 'Jazz' }, excluded: ['OTHER-NAME'] },
+  { label: 'venue', filters: { venue: 'City Hall' }, excluded: ['OTHER-VENUE'] },
+  { label: 'category', filters: { category: 'Music' }, excluded: ['OTHER-CATEGORY'] },
+  { label: 'inclusive date range', filters: dateRange, excluded: ['EARLIER', 'LATER'] },
+  { label: 'inclusive price range', filters: priceRange, excluded: ['CHEAPER', 'PRICIER'] },
+  { label: 'all filters together', filters: combinedFilters, excluded: upcomingFixtures.slice(1).map((event) => event.code) },
+];
+
+test('GET /api/events/search filters upcoming events', async (t) => {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  const app = createApp(db, () => Date.parse(listingClock));
+  seedEventListings(db);
+  const authorization = await signInForEventTest(app, db, 'customer');
+
+  for (const { label, filters, excluded } of searchCases) {
+    await t.test(label, async () => {
+      const query = new URLSearchParams(Object.entries(filters));
+      const response = await requestJson(app, `/api/events/search?${query}`, undefined, authorization);
+
+      assert.equal(response.status, 200);
+      const expected = upcomingFixtures.filter((event) => !excluded.includes(event.code)).map((event) => event.code);
+      assert.deepEqual(response.body.map((event) => event.code).sort(), expected.sort());
+    });
+  }
+});
