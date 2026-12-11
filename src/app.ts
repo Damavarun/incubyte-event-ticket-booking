@@ -3,7 +3,7 @@ import { DatabaseSync } from 'node:sqlite';
 import express from 'express';
 import { initializeAccounts, registerCustomer, RegistrationError } from './accounts.ts';
 import { createAuthentication, requireAdmin } from './auth.ts';
-import { createEvent, initializeEvents } from './events.ts';
+import { createEvent, initializeEvents, listUpcomingEvents } from './events.ts';
 
 function openDatabase() {
   mkdirSync('data', { recursive: true });
@@ -42,6 +42,19 @@ export function createApp(db = openDatabase(), now = Date.now) {
   app.post('/api/events', auth.requireAuthentication, requireAdmin, (request, response) => {
     const result = createEvent(db, request.body);
     response.status(result.status).json(result.body);
+  });
+
+  app.get('/api/events', auth.requireAuthentication, (_request, response) => {
+    response.json(listUpcomingEvents(db, now()));
+  });
+
+  app.get('/api/events/search', auth.requireAuthentication, (request, response) => {
+    const events = listUpcomingEvents(db, now(), request.query);
+    if (events === null) {
+      response.status(400).json({ error: 'Invalid event search filters.' });
+      return;
+    }
+    response.json(events);
   });
 
   return app;

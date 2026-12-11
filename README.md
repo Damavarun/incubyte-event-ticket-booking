@@ -23,6 +23,8 @@ An admin can send `code`, `name`, `venue`, `category`, `startsAt` (ISO 8601), `p
 
 ## Design decisions to discuss
 
+Both event read endpoints require a bearer token. `GET /api/events` returns events that start after the current time, earliest first. `GET /api/events/search` also accepts `name`, `venue`, `category`, `from`, `to`, `minPrice`, and `maxPrice`. Text filters match substrings using SQLite's lowercase comparison. Date bounds are inclusive and accept ISO 8601 timestamps. Price bounds are inclusive and use major currency units, so `25.00` matches `priceCents: 2500`. All supplied filters apply together.
+
 - Public registration always assigns the customer role. SQLite stores a salted scrypt password hash and the response contains only public account fields. A separate provisioning command will create admin accounts.
 - The authentication middleware hashes the bearer token with SHA-256 and looks up an unexpired session in SQLite. It loads the current account and role for each protected request and exposes them through `response.locals.user`. SQLite stores only the token digest and session metadata.
 - SQLite will store integer minor currency units. Each booking will store its purchase total so later event price changes do not rewrite receipts.
@@ -31,6 +33,8 @@ An admin can send `code`, `name`, `venue`, `category`, `startsAt` (ISO 8601), `p
 - The frontend draft expects a login response containing a token and user, event objects with a price in minor units, and a separate admin listing endpoint so admins can manage past events. The admin listing is an addition to the required API routes.
 
 ## Test report
+
+Event listing and search Red commit `6c93f53` captured the missing routes. The previous eight checks passed and the new assertions received 404 instead of 401 or 200. After implementation, `npm test` on Node 24.16.0 passed all 18 checks, including each filter in isolation and all filters together.
 
 | Check | Observed result on December 11, 2026 |
 | --- | --- |
@@ -47,6 +51,8 @@ An admin can send `code`, `name`, `venue`, `category`, `startsAt` (ISO 8601), `p
 Varun recorded the registration Red checkpoint locally as `7e39e3f`. ChatGPT Codex verified that commit on `main`, reproduced both failures, and reran `npm test` after implementation. Both tests passed.
 
 ## My AI Usage
+
+For event listing and search, I asked ChatGPT Codex to reuse the local Red tests and complete the TDD cycle on GitHub. Codex ran the Red suite, committed the tests, implemented both authenticated routes with parameterized SQLite queries, and verified the full Green suite.
 
 | Session | What I asked for | Contribution and verification |
 | --- | --- | --- |

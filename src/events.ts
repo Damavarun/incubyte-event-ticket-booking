@@ -49,3 +49,51 @@ export function createEvent(db: DatabaseSync, input: EventInput | null | undefin
   if (!row) return { status: 409, body: { error: 'An event with this code already exists.' } };
   return { status: 201, body: { id: Number(row.id), code, name, venue, category, startsAt, priceCents, availableSeats } };
 }
+
+function dateBound(value: string) {
+  const timestamp = Date.parse(value);
+  return Number.isFinite(timestamp) ? new Date(timestamp).toISOString() : null;
+}
+
+function priceBound(value: string) {
+  if (!/^\d+(?:\.\d{1,2})?$/.test(value)) return null;
+  const [units, fraction = ''] = value.split('.');
+  const cents = Number(units) * 100 + Number(fraction.padEnd(2, '0'));
+  return Number.isSafeInteger(cents) ? cents : null;
+}
+
+export function listUpcomingEvents(db: DatabaseSync, now: number, query: Record<string, unknown> = {}) {
+  const conditions = ['starts_at > ?'];
+  const values: Array<string | number> = [new Date(now).toISOString()];
+
+  for (const field of ['name', 'venue', 'category']) {
+    const value = query[field];
+    if (value === undefined) continue;
+    if (typeof value !== 'string' || !value.trim()) return null;
+    conditions.push(`instr(lower(${field}), lower(?)) > 0`);
+    values.push(value.trim());
+  }
+
+  const bounds = [
+    { key: 'from', condition: 'starts_at >= ?', parse: dateBound },
+    { key: 'to', condition: 'starts_at <= ?', parse: dateBound },
+    { key: 'minPrice', condition: 'price_cents >= ?', parse: priceBound },
+    { key: 'maxPrice', condition: 'price_cents <= ?', parse: priceBound },
+  ];
+  for (const { key, condition, parse } of bounds) {
+    const value = query[key];
+    if (value === undefined) continue;
+    const bound = typeof value === 'string' ? parse(value.trim()) : null;
+    if (bound === null) return null;
+    conditions.push(condition);
+    values.push(bound);
+  }
+
+  return db.prepare(`
+    SELECT id, code, name, venue, category, starts_at AS startsAt,
+           price_cents AS priceCents, available_seats AS availableSeats
+    FROM events
+    WHERE ${conditions.join(' AND ')}
+    ORDER BY starts_at, id
+  `).all(...values);
+}
