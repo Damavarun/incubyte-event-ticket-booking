@@ -1,0 +1,9 @@
+@import "tailwindcss";
+
+@layer base {
+  body { @apply bg-stone-50 text-stone-900 antialiased; }
+  label { @apply grid gap-1 text-sm font-medium; }
+  input { @apply w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-stone-900; }
+  button { @apply cursor-pointer rounded-lg bg-indigo-700 px-4 py-2 font-semibold text-white hover:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-50; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-indigo-700; }
+}

@@ -3,7 +3,9 @@ import { DatabaseSync } from 'node:sqlite';
 import express from 'express';
 import { initializeAccounts, registerCustomer, RegistrationError } from './accounts.ts';
 import { createAuthentication, requireAdmin } from './auth.ts';
-import { createEvent, initializeEvents, listUpcomingEvents } from './events.ts';
+import { addSeats, createEvent, deleteEvent, initializeEvents, listUpcomingEvents, manageEvents, updateEvent } from './events.ts';
+
+import { book, cancelBooking, initializeBookings, listBookings } from './bookings.ts';
 
 function openDatabase() {
   mkdirSync('data', { recursive: true });
@@ -13,6 +15,7 @@ function openDatabase() {
 export function createApp(db = openDatabase(), now = Date.now) {
   initializeAccounts(db);
   initializeEvents(db);
+  initializeBookings(db);
   const auth = createAuthentication(db, now);
   const app = express();
   app.use(express.json({ limit: '16kb' }));
@@ -56,6 +59,41 @@ export function createApp(db = openDatabase(), now = Date.now) {
     }
     response.json(events);
   });
+
+  app.get('/api/events/manage', auth.requireAuthentication, requireAdmin, (_request, response) => {
+    response.json(manageEvents(db));
+  });
+
+  app.put('/api/events/:id', auth.requireAuthentication, requireAdmin, (request, response) => {
+    const result = updateEvent(db, Number(request.params.id), request.body);
+    response.status(result.status).json(result.body);
+  });
+
+  app.delete('/api/events/:id', auth.requireAuthentication, requireAdmin, (request, response) => {
+    const result = deleteEvent(db, Number(request.params.id));
+    if (result.status === 204) response.status(204).end();
+    else response.status(result.status).json(result.body);
+  });
+
+  app.post('/api/events/:id/add-seats', auth.requireAuthentication, requireAdmin, (request, response) => {
+    const result = addSeats(db, Number(request.params.id), request.body?.seats);
+    response.status(result.status).json(result.body);
+  });
+
+  app.post('/api/events/:id/book', auth.requireAuthentication, (request, response) => {
+    const result = book(db, Number(request.params.id), response.locals.user.id, request.body?.tickets, new Date(now()).toISOString());
+    response.status(result.status).json(result.body);
+  });
+
+  app.get('/api/bookings/me', auth.requireAuthentication, (_request, response) => {
+    response.json(listBookings(db, response.locals.user.id));
+  });
+
+  app.post('/api/bookings/:id/cancel', auth.requireAuthentication, (request, response) => {
+    const result = cancelBooking(db, Number(request.params.id), response.locals.user.id, new Date(now()).toISOString());
+    response.status(result.status).json(result.body);
+  });
+
 
   return app;
 }

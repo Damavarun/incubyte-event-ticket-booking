@@ -97,3 +97,56 @@ export function listUpcomingEvents(db: DatabaseSync, now: number, query: Record<
     ORDER BY starts_at, id
   `).all(...values);
 }
+
+const eventFields = 'id, code, name, venue, category, starts_at AS startsAt, price_cents AS priceCents, available_seats AS availableSeats';
+
+export function manageEvents(db: DatabaseSync) {
+  return db.prepare(`SELECT ${eventFields} FROM events ORDER BY starts_at, id`).all();
+}
+
+export function updateEvent(db: DatabaseSync, id: number, input: EventInput | null | undefined) {
+  const code = readText(input?.code).toUpperCase();
+  const name = readText(input?.name);
+  const venue = readText(input?.venue);
+  const category = readText(input?.category);
+  const startsAt = dateBound(readText(input?.startsAt));
+  const price = input?.priceCents;
+  if (!code || !name || !venue || !category || !startsAt || !isNonnegativeInteger(price)) {
+    return { status: 400, body: { error: 'Provide valid event details.' } };
+  }
+  const row = db.prepare(`
+    UPDATE OR IGNORE events SET code = ?, name = ?, venue = ?, category = ?, starts_at = ?, price_cents = ?
+    WHERE id = ? RETURNING ${eventFields}
+  `).get(code, name, venue, category, startsAt, price, id);
+  if (row) return { status: 200, body: row };
+  if (db.prepare('SELECT id FROM events WHERE id = ?').get(id)) {
+    return { status: 409, body: { error: 'An event with this code already exists.' } };
+  }
+  return { status: 404, body: { error: 'Event not found.' } };
+}
+
+export function addSeats(db: DatabaseSync, id: number, seats: unknown) {
+  if (!isNonnegativeInteger(seats) || seats === 0) {
+    return { status: 400, body: { error: 'Enter a positive whole number of seats.' } };
+  }
+  const event = db.prepare(`
+    UPDATE events SET available_seats = available_seats + ?
+    WHERE id = ? AND available_seats <= ? RETURNING ${eventFields}
+  `).get(seats, id, Number.MAX_SAFE_INTEGER - seats);
+  if (event) return { status: 200, body: event };
+  if (db.prepare('SELECT id FROM events WHERE id = ?').get(id)) {
+    return { status: 400, body: { error: 'Seat inventory is too large.' } };
+  }
+  return { status: 404, body: { error: 'Event not found.' } };
+}
+
+export function deleteEvent(db: DatabaseSync, id: number) {
+  const deleted = db.prepare(`
+    DELETE FROM events WHERE id = ? AND NOT EXISTS (SELECT 1 FROM bookings WHERE event_id = ?)
+  `).run(id, id);
+  if (deleted.changes) return { status: 204 };
+  if (db.prepare('SELECT id FROM events WHERE id = ?').get(id)) {
+    return { status: 409, body: { error: 'Events with booking history cannot be deleted.' } };
+  }
+  return { status: 404, body: { error: 'Event not found.' } };
+}
