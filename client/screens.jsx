@@ -28,10 +28,38 @@ function PriceInput({ name, defaultValue, required }) {
   return <input name={name} type="number" min="0" step="0.01" required={required} defaultValue={defaultValue} />;
 }
 
+function TicketForm({ event, busy, closed, book }) {
+  const [quantity, setQuantity] = useState('1');
+  const tickets = Number(quantity);
+  const valid = Number.isSafeInteger(tickets) && tickets >= 1 && tickets <= event.availableSeats;
+  if (closed) return null;
+
+  return (
+    <form className="mt-auto grid grid-cols-[auto_1fr] items-end gap-3 rounded-xl bg-stone-50 p-3" onSubmit={(submit) => {
+      submit.preventDefault();
+      if (valid && !busy) book(event.id, tickets);
+    }}>
+      <label className="w-20">Tickets
+        <input name="tickets" type="number" min="1" max={event.availableSeats} value={quantity}
+          onChange={(change) => setQuantity(change.target.value)} required disabled={busy} />
+      </label>
+      <div className="min-w-0 self-center text-right" aria-live="polite" aria-atomic="true">
+        <p className="text-xs font-medium text-stone-600">Booking total</p>
+        <p className="break-words text-lg font-bold tabular-nums">{valid ? price(event.priceCents * tickets) : '—'}</p>
+      </div>
+      <button className="col-span-2 min-h-11" aria-label={`Book tickets for ${event.name}`} disabled={busy || !valid}>
+        Book tickets
+      </button>
+    </form>
+  );
+}
+
 export function Events({ events, now, search, busy, loadState, filtered, customer, book }) {
   return (
     <section>
-      <h1 className="mb-5 text-3xl font-bold">Upcoming events</h1>
+      <div className="mb-6 border-b border-stone-200 pb-5">
+        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Upcoming events</h1>
+      </div>
       <form className={`${box} ${grid} mb-6`} onSubmit={(event) => {
         event.preventDefault();
         const params = new URLSearchParams();
@@ -40,16 +68,21 @@ export function Events({ events, now, search, busy, loadState, filtered, custome
         }
         search(params.toString());
       }} onReset={() => search('')}>
-        <label>Name<input name="name" /></label>
+        <label>Event name<input name="name" placeholder="e.g. City Jazz Night" /></label>
         <label>Venue or city<input name="venue" placeholder="e.g. Chennai" /></label>
         <label>Category<input name="category" /></label>
-        <label>Starts from<input type="datetime-local" name="from" /></label>
-        <label>Starts through<input type="datetime-local" name="to" /></label>
-        <div className="grid grid-cols-2 gap-3">
-          <label>Min price<PriceInput name="minPrice" /></label>
-          <label>Max price<PriceInput name="maxPrice" /></label>
-        </div>
-        <div className="flex gap-2">
+        <details className="min-w-0 sm:col-span-2 lg:col-span-3">
+          <summary className="cursor-pointer py-1 text-sm font-semibold text-indigo-800">Date and price filters</summary>
+          <div className={`${grid} pt-3`}>
+            <label>Starts from<input type="datetime-local" name="from" /></label>
+            <label>Starts through<input type="datetime-local" name="to" /></label>
+            <div className="grid grid-cols-2 gap-3">
+              <label>Min price<PriceInput name="minPrice" /></label>
+              <label>Max price<PriceInput name="maxPrice" /></label>
+            </div>
+          </div>
+        </details>
+        <div className="flex gap-2 sm:col-span-2 lg:col-span-3">
           <button disabled={busy}>Search</button>
           <button disabled={busy} type="reset" className="bg-stone-200 text-stone-900 hover:bg-stone-300">Clear</button>
         </div>
@@ -66,7 +99,7 @@ export function Events({ events, now, search, busy, loadState, filtered, custome
           return (
             <article className={`${box} flex flex-col`} key={event.id}>
               <p className="w-fit rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-800">{event.category}</p>
-              <h2 className="mt-2 break-words text-xl font-bold">{event.name}</h2>
+              <h2 className="mt-2 break-words text-xl font-bold tracking-tight">{event.name}</h2>
               <dl className="my-4 grid grid-cols-2 gap-3 border-y border-stone-100 py-3">
                 <div className="min-w-0">
                   <dt className="text-xs font-semibold text-stone-600">Location</dt>
@@ -84,16 +117,7 @@ export function Events({ events, now, search, busy, loadState, filtered, custome
                   {started ? 'Started' : soldOut ? 'Sold out' : `${event.availableSeats} ${event.availableSeats === 1 ? 'seat' : 'seats'} left`}
                 </p>
               </div>
-              {customer && <form className="mt-auto flex flex-wrap items-end gap-3" onSubmit={(submit) => {
-                submit.preventDefault();
-                book(event.id, Number(new FormData(submit.currentTarget).get('tickets')));
-              }}>
-                <label className="w-20">Tickets<input name="tickets" type="number" min="1" max={event.availableSeats} defaultValue="1"
-                  required disabled={busy || started || soldOut} /></label>
-                <button className="min-h-11 flex-1" aria-label={`Book tickets for ${event.name}`} disabled={busy || started || soldOut}>
-                  {started ? 'Booking closed' : soldOut ? 'Unavailable' : 'Book tickets'}
-                </button>
-              </form>}
+              {customer && <TicketForm event={event} busy={busy} closed={started || soldOut} book={book} />}
             </article>
           );
         })}
