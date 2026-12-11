@@ -1,14 +1,17 @@
 import { mkdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import express from 'express';
-import { registerCustomer, RegistrationError } from './accounts.ts';
+import { initializeAccounts, registerCustomer, RegistrationError } from './accounts.ts';
+import { createAuthentication } from './auth.ts';
 
 function openDatabase() {
   mkdirSync('data', { recursive: true });
   return new DatabaseSync('data/tickets.sqlite');
 }
 
-export function createApp(db = openDatabase()) {
+export function createApp(db = openDatabase(), now = Date.now) {
+  initializeAccounts(db);
+  const auth = createAuthentication(db, now);
   const app = express();
   app.use(express.json({ limit: '16kb' }));
 
@@ -19,6 +22,19 @@ export function createApp(db = openDatabase()) {
       if (!(error instanceof RegistrationError)) throw error;
       response.status(error.status).json({ error: error.message });
     }
+  });
+
+  app.post('/api/auth/login', (request, response) => {
+    const session = auth.login(request.body);
+    if (!session) {
+      response.status(401).json({ error: 'Invalid email or password.' });
+      return;
+    }
+    response.set('Cache-Control', 'no-store').json(session);
+  });
+
+  app.get('/api/auth/me', auth.requireAuthentication, (_request, response) => {
+    response.set('Cache-Control', 'no-store').json(response.locals.user);
   });
 
   return app;
