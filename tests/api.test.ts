@@ -3,10 +3,13 @@ import { once } from 'node:events';
 import { IncomingMessage, ServerResponse } from 'node:http';
 import { Socket } from 'node:net';
 import { PassThrough } from 'node:stream';
+import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { createApp } from '../src/app.ts';
 
-test('registration creates a customer without returning a password', async () => {
+test('registration creates a customer without returning a password', async (t) => {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
   const body = JSON.stringify({ email: 'buyer@example.test', password: 'ticket-pass-2026', role: 'admin' });
   const request = new IncomingMessage(new Socket());
   request.method = 'POST';
@@ -21,7 +24,7 @@ test('registration creates a customer without returning a password', async () =>
   const response = new ServerResponse(request);
   response.assignSocket(wire as unknown as Socket);
   const finished = once(response, 'finish');
-  createApp()(request, response);
+  createApp(db)(request, response);
   await finished;
 
   assert.equal(response.statusCode, 201);
