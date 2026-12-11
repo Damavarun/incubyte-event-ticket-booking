@@ -26,7 +26,7 @@ $env:ADMIN_PASSWORD = [System.Net.NetworkCredential]::new('', $secret).Password
 try { npm run admin } finally { Remove-Item Env:ADMIN_PASSWORD }
 ```
 
-Use that account to create a future event. Sign out and create a customer account through the signup form to search, book, and cancel. The admin command creates a new account and rejects an existing email.
+Use that account to create a future event. The city field is optional and is saved as part of the venue so it can be searched. The UI displays ticket prices in INR and shows event times in the viewer’s local time zone. Sign out and create a customer account through the signup form to search, book, and cancel. The admin command creates a new account and rejects an existing email.
 
 ## API
 

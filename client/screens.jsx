@@ -1,15 +1,34 @@
 import React, { useState } from 'react';
 
-const box = 'rounded-2xl border border-stone-200 bg-white p-5 shadow-sm';
+const box = 'min-w-0 rounded-2xl border border-stone-200 bg-white p-5 shadow-sm';
 const grid = 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3';
-const price = (cents) => (cents / 100).toFixed(2);
-const date = (value) => new Date(value).toLocaleString();
+const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' });
+const calendar = new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+const clock = new Intl.DateTimeFormat('en-IN', { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+const price = (cents) => money.format(cents / 100);
+
+function location(value) {
+  const lastComma = value.lastIndexOf(',');
+  if (lastComma === -1) return { venue: value, city: '' };
+  return { venue: value.slice(0, lastComma).trim(), city: value.slice(lastComma + 1).trim() };
+}
+
+function EventTime({ value }) {
+  const instant = new Date(value);
+  return (
+    <time dateTime={value} className="block text-sm">
+      <span className="block font-medium">{calendar.format(instant)}</span>
+      <span className="block text-stone-600">{clock.format(instant)}</span>
+    </time>
+  );
+}
+
 
 function PriceInput({ name, defaultValue, required }) {
   return <input name={name} type="number" min="0" step="0.01" required={required} defaultValue={defaultValue} />;
 }
 
-export function Events({ events, now, search, busy, customer, book }) {
+export function Events({ events, now, search, busy, loadState, filtered, customer, book }) {
   return (
     <section>
       <h1 className="mb-5 text-3xl font-bold">Upcoming events</h1>
@@ -22,7 +41,7 @@ export function Events({ events, now, search, busy, customer, book }) {
         search(params.toString());
       }} onReset={() => search('')}>
         <label>Name<input name="name" /></label>
-        <label>Venue<input name="venue" /></label>
+        <label>Venue or city<input name="venue" placeholder="e.g. Chennai" /></label>
         <label>Category<input name="category" /></label>
         <label>Starts from<input type="datetime-local" name="from" /></label>
         <label>Starts through<input type="datetime-local" name="to" /></label>
@@ -35,24 +54,44 @@ export function Events({ events, now, search, busy, customer, book }) {
           <button disabled={busy} type="reset" className="bg-stone-200 text-stone-900 hover:bg-stone-300">Clear</button>
         </div>
       </form>
-      {events.length === 0 && <p>No matching events.</p>}
+      {loadState === 'loading' && <p role="status" className="mb-4 text-stone-600">Loading events…</p>}
+      {loadState === 'ready' && events.length === 0 && (
+        <p className={box}>{filtered ? 'No events match these filters. Clear or adjust them to try again.' : 'No upcoming events are scheduled.'}</p>
+      )}
       <div className={grid}>
         {events.map((event) => {
           const started = Date.parse(event.startsAt) <= now;
+          const { venue, city } = location(event.venue);
+          const soldOut = event.availableSeats === 0;
           return (
-            <article className={box} key={event.id}>
-              <p className="text-sm font-semibold text-indigo-700">{event.category}</p>
-              <h2 className="mt-1 text-xl font-bold">{event.name}</h2>
-              <p>{event.venue} · <time dateTime={event.startsAt}>{date(event.startsAt)}</time></p>
-              <p className="my-3">Price {price(event.priceCents)} · {event.availableSeats} seats available</p>
-              {customer && <form className="flex items-end gap-3" onSubmit={(submit) => {
+            <article className={`${box} flex flex-col`} key={event.id}>
+              <p className="w-fit rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-800">{event.category}</p>
+              <h2 className="mt-2 break-words text-xl font-bold">{event.name}</h2>
+              <dl className="my-4 grid grid-cols-2 gap-3 border-y border-stone-100 py-3">
+                <div className="min-w-0">
+                  <dt className="text-xs font-semibold text-stone-600">Location</dt>
+                  <dd className="break-words text-sm font-medium">{venue}</dd>
+                  {city && <dd className="break-words text-sm text-stone-600">{city}</dd>}
+                </div>
+                <div className="min-w-0">
+                  <dt className="text-xs font-semibold text-stone-600">Date &amp; time</dt>
+                  <dd><EventTime value={event.startsAt} /></dd>
+                </div>
+              </dl>
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <p><strong>{price(event.priceCents)}</strong> <span className="text-sm text-stone-600">per ticket</span></p>
+                <p className={`rounded-full px-2.5 py-1 text-xs font-semibold ${soldOut || started ? 'bg-stone-100 text-stone-700' : 'bg-emerald-50 text-emerald-800'}`}>
+                  {started ? 'Started' : soldOut ? 'Sold out' : `${event.availableSeats} ${event.availableSeats === 1 ? 'seat' : 'seats'} left`}
+                </p>
+              </div>
+              {customer && <form className="mt-auto flex flex-wrap items-end gap-3" onSubmit={(submit) => {
                 submit.preventDefault();
                 book(event.id, Number(new FormData(submit.currentTarget).get('tickets')));
               }}>
-                <label>Tickets<input name="tickets" type="number" min="1" max={event.availableSeats} defaultValue="1"
-                  required disabled={busy || started || !event.availableSeats} /></label>
-                <button disabled={busy || started || !event.availableSeats}>
-                  {started ? 'Started' : event.availableSeats ? 'Book' : 'Sold out'}
+                <label className="w-20">Tickets<input name="tickets" type="number" min="1" max={event.availableSeats} defaultValue="1"
+                  required disabled={busy || started || soldOut} /></label>
+                <button className="min-h-11 flex-1" aria-label={`Book tickets for ${event.name}`} disabled={busy || started || soldOut}>
+                  {started ? 'Booking closed' : soldOut ? 'Unavailable' : 'Book tickets'}
                 </button>
               </form>}
             </article>
@@ -63,18 +102,19 @@ export function Events({ events, now, search, busy, customer, book }) {
   );
 }
 
-export function Bookings({ bookings, now, busy, cancel }) {
+export function Bookings({ bookings, now, busy, loadState, cancel }) {
   return (
     <section>
       <h1 className="mb-5 text-3xl font-bold">My Bookings</h1>
-      {bookings.length === 0 && <p>You have no bookings.</p>}
+      {loadState === 'loading' && <p role="status">Loading bookings…</p>}
+      {loadState === 'ready' && bookings.length === 0 && <p className={box}>You have no bookings yet.</p>}
       <div className={grid}>
         {bookings.map((booking) => (
           <article className={box} key={booking.id}>
             <h2 className="text-xl font-bold">{booking.eventName}</h2>
-            <p><time dateTime={booking.startsAt}>{date(booking.startsAt)}</time></p>
-            <p className="my-3">{booking.tickets} tickets · Total {price(booking.totalPriceCents)}</p>
-            <p className="capitalize">{booking.status}</p>
+            <div className="mt-2"><EventTime value={booking.startsAt} /></div>
+            <p className="my-3 text-sm">{booking.tickets} {booking.tickets === 1 ? 'ticket' : 'tickets'} · Total <strong>{price(booking.totalPriceCents)}</strong></p>
+            <p className={`w-fit rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${booking.status === 'confirmed' ? 'bg-emerald-50 text-emerald-800' : 'bg-stone-100 text-stone-700'}`}>{booking.status}</p>
             {booking.status === 'confirmed' && Date.parse(booking.startsAt) > now && (
               <button type="button" disabled={busy} className="mt-3" onClick={() => cancel(booking.id)}>Cancel booking</button>
             )}
@@ -92,22 +132,24 @@ function localDate(value) {
 }
 
 function EventForm({ event, busy, save }) {
+  const address = location(event?.venue ?? '');
   return (
     <form className={`${box} ${grid} mb-6`} onSubmit={(submission) => {
       submission.preventDefault();
       const fields = Object.fromEntries(new FormData(submission.currentTarget));
-      const { price: ticketPrice, startsAt, availableSeats, ...details } = fields;
-      const data = { ...details, startsAt: new Date(startsAt).toISOString(),
+      const { price: ticketPrice, startsAt, availableSeats, venue, city, ...details } = fields;
+      const data = { ...details, venue: [venue.trim(), city.trim()].filter(Boolean).join(', '), startsAt: new Date(startsAt).toISOString(),
         priceCents: Math.round(Number(ticketPrice) * 100) };
       if (!event) data.availableSeats = Number(availableSeats);
       save(data);
     }}>
       <label>Event code<input name="code" defaultValue={event?.code} required /></label>
       <label>Name<input name="name" defaultValue={event?.name} required /></label>
-      <label>Venue<input name="venue" defaultValue={event?.venue} required /></label>
+      <label>Venue<input name="venue" defaultValue={address.venue} placeholder="e.g. City Hall" required /></label>
+      <label>City<input name="city" defaultValue={address.city} placeholder="e.g. Chennai" /></label>
       <label>Category<input name="category" defaultValue={event?.category} required /></label>
       <label>Start time<input name="startsAt" type="datetime-local" defaultValue={localDate(event?.startsAt)} required /></label>
-      <label>Ticket price<PriceInput name="price" defaultValue={event ? price(event.priceCents) : ''} required /></label>
+      <label>Ticket price (INR)<PriceInput name="price" defaultValue={event ? (event.priceCents / 100).toFixed(2) : ''} required /></label>
       {!event && <label>Available seats<input name="availableSeats" type="number" min="0" required /></label>}
       <div className="flex items-end"><button disabled={busy}>{event ? 'Save changes' : 'Create event'}</button></div>
     </form>
@@ -134,7 +176,9 @@ export function Admin({ events, busy, change }) {
         {events.map((event) => (
           <article className={box} key={event.id}>
             <h2 className="text-xl font-bold">{event.name}</h2>
-            <p>{event.code} · {event.availableSeats} seats</p>
+            <p className="mt-1 break-words text-sm text-stone-600">{event.venue}</p>
+            <div className="mt-1"><EventTime value={event.startsAt} /></div>
+            <p className="mt-2 text-sm">{event.code} · {event.availableSeats} seats</p>
             <div className="my-3 flex gap-2">
               <button type="button" disabled={busy} onClick={() => setSelected(event)}>Edit</button>
               <button type="button" disabled={busy} className="bg-red-700 hover:bg-red-800"
@@ -142,12 +186,12 @@ export function Admin({ events, busy, change }) {
                   if (window.confirm(`Delete ${event.name}?`)) change(`/events/${event.id}`, 'DELETE', undefined, 'Event deleted.', clearForm);
                 }}>Delete</button>
             </div>
-            <form className="flex items-end gap-2" onSubmit={(submission) => {
+            <form className="flex flex-wrap items-end gap-2" onSubmit={(submission) => {
               submission.preventDefault();
               const seats = Number(new FormData(submission.currentTarget).get('seats'));
               change(`/events/${event.id}/add-seats`, 'POST', { seats }, 'Seats added.');
             }}>
-              <label>Additional seats<input type="number" name="seats" min="1" required /></label>
+              <label className="min-w-0 flex-1">Additional seats<input type="number" name="seats" min="1" required /></label>
               <button disabled={busy}>Add seats</button>
             </form>
           </article>

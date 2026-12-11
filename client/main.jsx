@@ -35,6 +35,8 @@ function App() {
   const [query, setQuery] = useState('');
   const [notice, setNotice] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [loadState, setLoadState] = useState('loading');
+  const [reload, setReload] = useState(0);
   const [now, setNow] = useState(Date.now);
 
   useEffect(() => {
@@ -47,20 +49,25 @@ function App() {
   useEffect(() => {
     if (!session) return;
     let active = true;
+    setLoadState('loading');
     const path = page === 'My Bookings' ? '/bookings/me'
       : page === 'Admin' ? '/events/manage'
       : query ? `/events/search?${query}` : '/events';
     request(path, { token: session.token })
       .then((items) => {
-        if (active) (page === 'My Bookings' ? setBookings : setEvents)(items);
+        if (!active) return;
+        (page === 'My Bookings' ? setBookings : setEvents)(items);
+        setLoadState('ready');
       })
       .catch((error) => {
-        if (active) setNotice({ message: error.message, error: true });
+        if (!active) return;
+        setLoadState('error');
+        setNotice({ message: error.message, error: true });
       });
     return () => { active = false; };
-  }, [session, page, query]);
+  }, [session, page, query, reload]);
 
-  async function perform(action, message) {
+  async function perform(action, message, onError) {
     setNotice(null);
     setBusy(true);
     try {
@@ -68,6 +75,7 @@ function App() {
       setNotice({ message });
     } catch (error) {
       setNotice({ message: error.message, error: true });
+      onError?.();
     } finally {
       setBusy(false);
     }
@@ -82,11 +90,20 @@ function App() {
     setNotice(null);
   }
 
+  function search(next) {
+    setNotice(null);
+    setEvents([]);
+    setLoadState('loading');
+    setQuery(next);
+    setReload((current) => current + 1);
+  }
+
   function navigate(next) {
     if (page === next) return;
     setNotice(null);
     setEvents([]);
     setBookings([]);
+    setLoadState('loading');
     setPage(next);
   }
 
@@ -119,12 +136,12 @@ function App() {
           if (signup) done();
           else setSession(result);
         }, signup ? 'Account created. Sign in to continue.' : 'Signed in.')} />}
-        {session && page === 'Events' && <Events events={events} now={now} search={setQuery} busy={busy}
+        {session && page === 'Events' && <Events events={events} now={now} search={search} busy={busy} loadState={loadState} filtered={Boolean(query)}
           customer={session.user.role === 'customer'} book={(id, tickets) => perform(async () => {
             await api(`/events/${id}/book`, { method: 'POST', data: { tickets } });
             setEvents(await api(query ? `/events/search?${query}` : '/events'));
-          }, 'Tickets booked. Find them in My Bookings.')} />}
-        {session && page === 'My Bookings' && <Bookings bookings={bookings} now={now} busy={busy}
+          }, 'Tickets booked. Find them in My Bookings.', () => setReload((current) => current + 1))} />}
+        {session && page === 'My Bookings' && <Bookings bookings={bookings} now={now} busy={busy} loadState={loadState}
           cancel={(id) => perform(async () => {
             await api(`/bookings/${id}/cancel`, { method: 'POST' });
             setBookings(await api('/bookings/me'));
