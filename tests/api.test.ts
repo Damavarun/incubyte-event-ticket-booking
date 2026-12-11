@@ -102,3 +102,72 @@ test('protected account route accepts a valid token and rejects missing, invalid
   const expired = await requestJson(app, '/api/auth/me', undefined, authorization);
   assert.equal(expired.status, 401);
 });
+
+const eventDetails = {
+  code: 'JAZZ-001',
+  name: 'Evening Jazz',
+  venue: 'City Hall',
+  category: 'Music',
+  startsAt: '2030-06-15T18:00:00.000Z',
+  priceCents: 2500,
+  availableSeats: 40,
+};
+
+async function signInForEventTest(
+  app: ReturnType<typeof createApp>,
+  db: DatabaseSync,
+  role: 'admin' | 'customer',
+) {
+  assert.equal((await requestJson(app, '/api/auth/register', credentials)).status, 201);
+  if (role === 'admin') {
+    // Provision the test admin directly so public signup still creates only customers.
+    db.prepare("UPDATE users SET role = 'admin' WHERE email = ?").run(credentials.email);
+  }
+  const login = await requestJson(app, '/api/auth/login', credentials);
+  assert.equal(login.status, 200);
+  assert.equal(login.body.user.role, role);
+  assert.ok(login.body.token);
+  return `Bearer ${login.body.token}`;
+}
+
+test('an admin can create an event and its details are saved in SQLite', async (t) => {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  const app = createApp(db, () => Date.parse('2030-06-01T00:00:00Z'));
+  const authorization = await signInForEventTest(app, db, 'admin');
+
+  const response = await requestJson(app, '/api/events', eventDetails, authorization);
+
+  assert.equal(response.status, 201);
+  const { id } = response.body;
+  assert.ok(Number.isInteger(id) && id > 0);
+  assert.deepEqual(response.body, { id, ...eventDetails });
+  const saved = db.prepare(`
+    SELECT id, code, name, venue, category, starts_at AS startsAt,
+           price_cents AS priceCents, available_seats AS availableSeats
+    FROM events WHERE id = ?
+  `).get(id);
+  assert.ok(saved);
+  assert.deepEqual({ ...saved }, { id, ...eventDetails });
+});
+
+test('a signed-in customer receives 403 when creating an event', async (t) => {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  const app = createApp(db, () => Date.parse('2030-06-01T00:00:00Z'));
+  const authorization = await signInForEventTest(app, db, 'customer');
+
+  const response = await requestJson(app, '/api/events', eventDetails, authorization);
+
+  assert.equal(response.status, 403);
+});
+
+test('a request without a token receives 401 when creating an event', async (t) => {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  const app = createApp(db, () => Date.parse('2030-06-01T00:00:00Z'));
+
+  const response = await requestJson(app, '/api/events', eventDetails);
+
+  assert.equal(response.status, 401);
+});
