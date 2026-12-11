@@ -7,9 +7,9 @@ import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { createApp } from '../src/app.ts';
 
-async function requestJson(app: ReturnType<typeof createApp>, path: string, data?: object, authorization?: string) {
+async function requestJson(app: ReturnType<typeof createApp>, path: string, data?: object, authorization?: string, method?: string) {
   const request = new IncomingMessage(new Socket());
-  request.method = data === undefined ? 'GET' : 'POST';
+  request.method = method ?? (data === undefined ? 'GET' : 'POST');
   request.url = path;
   if (data !== undefined) {
     const body = JSON.stringify(data);
@@ -254,4 +254,39 @@ test('GET /api/events/search filters upcoming events', async (t) => {
       assert.deepEqual(response.body.map((event) => event.code).sort(), expected.sort());
     });
   }
+});
+
+test('admins can update event details, add seats and delete an unbooked event', async (t) => {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  const app = createApp(db, () => Date.parse(listingClock));
+  const admin = await signInForEventTest(app, db, 'admin');
+  const event = (await requestJson(app, '/api/events', eventDetails, admin)).body;
+  const url = '/api/events/' + event.id;
+  const edited = await requestJson(app, url, { ...eventDetails, name: 'Renamed', availableSeats: 0 }, admin, 'PUT');
+  assert.equal(edited.status, 200);
+  assert.equal(edited.body.name, 'Renamed');
+  assert.equal(edited.body.availableSeats, eventDetails.availableSeats);
+  const stock = await requestJson(app, url + '/add-seats', { seats: 2 }, admin);
+  assert.equal(stock.status, 200);
+  assert.equal(stock.body.availableSeats, eventDetails.availableSeats + 2);
+  assert.equal((await requestJson(app, url, undefined, admin, 'DELETE')).status, 204);
+  assert.equal((await requestJson(app, '/api/events/manage', undefined, admin)).body.length, 0);
+});
+
+test('booking uses purchase price and cancellation refunds seats exactly once', async (t) => {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  const app = createApp(db, () => Date.parse(listingClock));
+  seedEventListings(db);
+  const customer = await signInForEventTest(app, db, 'customer');
+  const booked = await requestJson(app, '/api/events/1/book', { tickets: 2 }, customer);
+  assert.equal(booked.status, 201);
+  assert.equal(booked.body.totalPriceCents, 2 * eventDetails.priceCents);
+  db.exec('UPDATE events SET price_cents = 999 WHERE id = 1');
+  assert.equal((await requestJson(app, '/api/bookings/me', undefined, customer)).body[0].totalPriceCents, booked.body.totalPriceCents);
+  const cancel = '/api/bookings/' + booked.body.id + '/cancel';
+  assert.equal((await requestJson(app, cancel, {}, customer)).status, 200);
+  assert.equal((await requestJson(app, cancel, {}, customer)).status, 409);
+  assert.equal(db.prepare('SELECT available_seats AS seats FROM events WHERE id = 1').get()?.seats, eventDetails.availableSeats);
 });
