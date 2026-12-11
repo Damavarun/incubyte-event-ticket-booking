@@ -2,7 +2,8 @@ import { mkdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import express from 'express';
 import { initializeAccounts, registerCustomer, RegistrationError } from './accounts.ts';
-import { createAuthentication } from './auth.ts';
+import { createAuthentication, requireAdmin } from './auth.ts';
+import { createEvent, initializeEvents } from './events.ts';
 
 function openDatabase() {
   mkdirSync('data', { recursive: true });
@@ -11,6 +12,7 @@ function openDatabase() {
 
 export function createApp(db = openDatabase(), now = Date.now) {
   initializeAccounts(db);
+  initializeEvents(db);
   const auth = createAuthentication(db, now);
   const app = express();
   app.use(express.json({ limit: '16kb' }));
@@ -35,6 +37,11 @@ export function createApp(db = openDatabase(), now = Date.now) {
 
   app.get('/api/auth/me', auth.requireAuthentication, (_request, response) => {
     response.set('Cache-Control', 'no-store').json(response.locals.user);
+  });
+
+  app.post('/api/events', auth.requireAuthentication, requireAdmin, (request, response) => {
+    const result = createEvent(db, request.body);
+    response.status(result.status).json(result.body);
   });
 
   return app;

@@ -1,6 +1,6 @@
 # Event Ticket Booking System
 
-Incubyte TDD Kata for a ticket booking API and single-page app. Customer registration, login, and bearer-token authentication are implemented. The React and Tailwind screens are drafted against the planned API.
+Incubyte TDD Kata for a ticket booking API and single-page app. Customer registration, login, bearer-token authentication, and admin event creation are implemented. The React and Tailwind screens are drafted against the planned API.
 
 ## Local checks
 
@@ -19,6 +19,8 @@ Send a JSON object with `email` and `password` to `POST /api/auth/register`. Reg
 
 Send the same fields to `POST /api/auth/login` to receive HTTP 200 with `{ token, user }`. The `user` contains the account's public fields. A wrong password or unknown email returns HTTP 401 with `Invalid email or password.` Send `Authorization: Bearer <token>` to `GET /api/auth/me` to retrieve the authenticated account. Tokens expire one hour after issue.
 
+An admin can send `code`, `name`, `venue`, `category`, `startsAt` (ISO 8601), `priceCents`, and `availableSeats` as JSON to `POST /api/events` with a bearer token. The API saves the event in SQLite and returns HTTP 201 with its generated ID and event details. It returns 401 without a valid token, 403 for a signed-in customer, 400 for invalid event details, and 409 for a duplicate event code. Event codes are normalized to uppercase, and start times are stored in UTC.
+
 ## Design decisions to discuss
 
 - Public registration always assigns the customer role. SQLite stores a salted scrypt password hash and the response contains only public account fields. A separate provisioning command will create admin accounts.
@@ -36,6 +38,7 @@ Send the same fields to `POST /api/auth/login` to receive HTTP 200 with `{ token
 | Registration SQLite test on Node 24.16.0 | Red reached the unimplemented registration function. Green passed and verified that SQLite stored a scrypt hash. |
 | Additional registration checks on Node 24.16.0 | Passed invalid-email and duplicate-email rejection, persistence after reopening SQLite, and hash recomputation. |
 | Login and authentication suite on Node 24.16.0 | Red reproduced route-missing 404 responses. Green passed all five tests with zero failures, including both registration tests, login success, identical 401 errors for bad credentials, and valid, missing, invalid, and expired bearer tokens. |
+| Event creation suite on Node 24.16.0 | Red commit `64ecb0c` captured three tests that returned 404 while the route was missing. After implementation all eight tests passed. The admin received 201 and the saved SQLite row matched the response, the customer received 403, and a request without a token received 401. |
 | Frontend request helper with stubbed fetch | Passed three checks covering the bearer token and JSON body, API error propagation, and an empty 204 response. |
 | Dependency installation | Failed with ENOTFOUND for the npm registry. Existing machine dependencies allowed the registration tests to run. |
 | Production build | Could not start because Vite was unavailable. |
@@ -52,5 +55,6 @@ Varun recorded the registration Red checkpoint locally as `7e39e3f`. ChatGPT Cod
 | Continuation in ChatGPT Codex | Check the existing repository, continue TDD, build screens, and document test and submission evidence | Reread the four-page brief, reran both existing Red tests, confirmed the Git write error, drafted the React screens and verified three request-helper behaviors. No commit was created. |
 | Registration Green in ChatGPT Codex | Verify the Red commit, implement public registration, rerun both tests, and update the README | Verified Varun's Red commit, implemented the route and SQLite account storage, injected an isolated database into the HTTP test, and verified both tests and the additional registration checks above. |
 | Login and bearer authentication in ChatGPT Codex | Write the Red login tests, then verify the checkpoint and implement login and reusable authentication | Varun committed the login Red tests as `ab45491`. Codex verified the commit, observed the protected-route test fail before implementation, added credential checks and expiring SQLite sessions, and ran all five tests successfully. |
+| Event creation in ChatGPT Codex | Test admin creation, SQLite persistence, and authorization before implementing the endpoint | Varun committed the Red tests as `64ecb0c`. Codex verified the commit, added the event route with bearer authentication and an admin role check, and ran all eight tests successfully. |
 
 Personal reflection is pending Varun's own writing or confirmation. See [conversation export checklist](prompts/README.md).

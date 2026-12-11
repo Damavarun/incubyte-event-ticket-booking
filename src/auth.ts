@@ -11,6 +11,14 @@ function tokenDigest(token: string) {
   return createHash('sha256').update(token).digest('hex');
 }
 
+export const requireAdmin: RequestHandler = (_request, response, next) => {
+  if (response.locals.user?.role !== 'admin') {
+    response.status(403).json({ error: 'Admin access required.' });
+    return;
+  }
+  next();
+};
+
 export function createAuthentication(db: DatabaseSync, now: () => number) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS auth_sessions (
