@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 
-const box = 'min-w-0 rounded-2xl border border-stone-200 bg-white p-5 shadow-sm';
+const box = 'surface min-w-0 p-5';
 const grid = 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3';
 const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' });
 const calendar = new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
@@ -35,7 +35,7 @@ function TicketForm({ event, busy, closed, book }) {
   if (closed) return null;
 
   return (
-    <form className="mt-auto grid grid-cols-[auto_1fr] items-end gap-3 rounded-xl bg-stone-50 p-3" onSubmit={(submit) => {
+    <form className="mt-auto grid grid-cols-[auto_1fr] items-end gap-3 booking-panel p-3" onSubmit={(submit) => {
       submit.preventDefault();
       if (valid && !busy) book(event.id, tickets);
     }}>
@@ -57,10 +57,10 @@ function TicketForm({ event, busy, closed, book }) {
 export function Events({ events, now, search, busy, loadState, filtered, customer, book }) {
   return (
     <section>
-      <div className="mb-6 border-b border-stone-200 pb-5">
-        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Upcoming events</h1>
+      <div className="events-heading mb-6">
+        <h1>Upcoming events</h1>
       </div>
-      <form className={`${box} ${grid} mb-6`} onSubmit={(event) => {
+      <form className={`${box} ${grid} filter-panel mb-6`} aria-label="Filter events" onSubmit={(event) => {
         event.preventDefault();
         const params = new URLSearchParams();
         for (const [key, value] of new FormData(event.currentTarget)) {
@@ -72,7 +72,7 @@ export function Events({ events, now, search, busy, loadState, filtered, custome
         <label>Venue or city<input name="venue" placeholder="e.g. Chennai" /></label>
         <label>Category<input name="category" /></label>
         <details className="min-w-0 sm:col-span-2 lg:col-span-3">
-          <summary className="cursor-pointer py-1 text-sm font-semibold text-indigo-800">Date and price filters</summary>
+          <summary className="cursor-pointer py-1 text-sm font-semibold text-teal-800">Date and price filters</summary>
           <div className={`${grid} pt-3`}>
             <label>Starts from<input type="datetime-local" name="from" /></label>
             <label>Starts through<input type="datetime-local" name="to" /></label>
@@ -84,23 +84,28 @@ export function Events({ events, now, search, busy, loadState, filtered, custome
         </details>
         <div className="flex gap-2 sm:col-span-2 lg:col-span-3">
           <button disabled={busy}>Search</button>
-          <button disabled={busy} type="reset" className="bg-stone-200 text-stone-900 hover:bg-stone-300">Clear</button>
+          <button disabled={busy} type="reset" className="secondary-button">Clear</button>
         </div>
       </form>
       {loadState === 'loading' && <p role="status" className="mb-4 text-stone-600">Loading events…</p>}
       {loadState === 'ready' && events.length === 0 && (
         <p className={box}>{filtered ? 'No events match these filters. Clear or adjust them to try again.' : 'No upcoming events are scheduled.'}</p>
       )}
-      <div className={grid}>
+      {loadState === 'ready' && events.length > 0 && (
+        <p className="mb-3 text-sm font-semibold text-stone-600" role="status">{events.length} {events.length === 1 ? 'event' : 'events'}</p>
+      )}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {events.map((event) => {
           const started = Date.parse(event.startsAt) <= now;
           const { venue, city } = location(event.venue);
           const soldOut = event.availableSeats === 0;
           return (
-            <article className={`${box} flex flex-col`} key={event.id}>
-              <p className="w-fit rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-800">{event.category}</p>
-              <h2 className="mt-2 break-words text-xl font-bold tracking-tight">{event.name}</h2>
-              <dl className="my-4 grid grid-cols-2 gap-3 border-y border-stone-100 py-3">
+            <article className={`${box} event-card flex flex-col`} key={event.id} data-category={event.category.toLowerCase()}>
+              <div className="event-card-title">
+                <p className="event-category">{event.category}</p>
+                <h2 className="mt-2 break-words text-xl font-bold tracking-tight">{event.name}</h2>
+              </div>
+              <dl className="my-4 grid grid-cols-2 gap-3 border-b border-stone-100 pb-4">
                 <div className="min-w-0">
                   <dt className="text-xs font-semibold text-stone-600">Location</dt>
                   <dd className="break-words text-sm font-medium">{venue}</dd>
@@ -112,7 +117,8 @@ export function Events({ events, now, search, busy, loadState, filtered, custome
                 </div>
               </dl>
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                <p><strong>{price(event.priceCents)}</strong> <span className="text-sm text-stone-600">per ticket</span></p>
+                <p><strong>{event.priceCents === 0 ? 'Free' : price(event.priceCents)}</strong>
+                  {event.priceCents > 0 && <span className="ml-1 text-sm text-stone-600">per ticket</span>}</p>
                 <p className={`rounded-full px-2.5 py-1 text-xs font-semibold ${soldOut || started ? 'bg-stone-100 text-stone-700' : 'bg-emerald-50 text-emerald-800'}`}>
                   {started ? 'Started' : soldOut ? 'Sold out' : `${event.availableSeats} ${event.availableSeats === 1 ? 'seat' : 'seats'} left`}
                 </p>
@@ -129,7 +135,7 @@ export function Events({ events, now, search, busy, loadState, filtered, custome
 export function Bookings({ bookings, now, busy, loadState, cancel }) {
   return (
     <section>
-      <h1 className="mb-5 text-3xl font-bold">My Bookings</h1>
+      <h1 className="page-heading mb-5">My Bookings</h1>
       {loadState === 'loading' && <p role="status">Loading bookings…</p>}
       {loadState === 'ready' && bookings.length === 0 && <p className={box}>You have no bookings yet.</p>}
       <div className={grid}>
@@ -190,7 +196,7 @@ export function Admin({ events, busy, change }) {
 
   return (
     <section>
-      <h1 className="mb-5 text-3xl font-bold">Manage events</h1>
+      <h1 className="page-heading mb-5">Manage events</h1>
       {selected && <button className="mb-4" type="button" disabled={busy} onClick={clearForm}>Back to create event</button>}
       <EventForm key={`${selected?.id ?? 'new'}-${version}`} event={selected} busy={busy} save={(data) => {
         if (selected) change(`/events/${selected.id}`, 'PUT', data, 'Event updated.', clearForm);

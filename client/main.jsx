@@ -4,14 +4,39 @@ import { request } from './api.mjs';
 import { Admin, Bookings, Events } from './screens.jsx';
 import './styles.css';
 
-const card = 'rounded-2xl border border-stone-200 bg-white p-6 shadow-sm';
+function Header({ session, page, busy, navigate, signOut }) {
+  const admin = session?.user.role === 'admin';
+  const pages = [{ id: 'Events', label: 'Explore events' },
+    admin ? { id: 'Admin', label: 'Manage events' } : { id: 'My Bookings', label: 'My bookings' }];
+  return (
+    <header className="site-header">
+      <div className="site-bar mx-auto max-w-7xl px-4 sm:px-6">
+        <span className="site-brand"><span className="ticket-mark" aria-hidden="true" />Ticketdesk</span>
+        {session && (
+          <>
+            <nav aria-label="Main navigation" className="site-nav">
+              {pages.map(({ id, label }) => (
+                <button key={id} aria-current={page === id ? 'page' : undefined}
+                  disabled={busy} onClick={() => navigate(id)}>{label}</button>
+              ))}
+            </nav>
+            <div className="site-account">
+              {admin && <span className="account-role">Admin</span>}
+              <button type="button" disabled={busy} onClick={signOut}>Sign out</button>
+            </div>
+          </>
+        )}
+      </div>
+    </header>
+  );
+}
 
 function Credentials({ submit, busy }) {
   const [signup, setSignup] = useState(false);
 
   return (
-    <section className={`${card} mx-auto max-w-md`}>
-      <h1 className="mb-5 text-2xl font-bold">{signup ? 'Create your account' : 'Sign in'}</h1>
+    <section className="surface auth-panel mx-auto max-w-md p-6 sm:p-8">
+      <h1 className="mb-6 text-3xl font-bold tracking-tight">{signup ? 'Create your account' : 'Sign in'}</h1>
       <form className="grid gap-4" onSubmit={(event) => {
         event.preventDefault();
         submit(Object.fromEntries(new FormData(event.currentTarget)), signup, () => setSignup(false));
@@ -21,7 +46,7 @@ function Credentials({ submit, busy }) {
           autoComplete={signup ? 'new-password' : 'current-password'} required /></label>
         <button disabled={busy}>{signup ? 'Sign up' : 'Sign in'}</button>
       </form>
-      <button type="button" className="mt-4 bg-transparent px-0 text-indigo-700 hover:bg-transparent hover:underline"
+      <button type="button" className="text-action mt-4"
         onClick={() => setSignup(!signup)}>{signup ? 'Back to sign in' : 'Create an account'}</button>
     </section>
   );
@@ -109,22 +134,8 @@ function App() {
 
   return (
     <>
-      <header className="border-b border-stone-200 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-4">
-          <span className="text-xl font-bold tracking-tight text-indigo-800">Event Ticket Booking</span>
-          {session && (
-            <nav aria-label="Main navigation" className="flex flex-wrap gap-2">
-              {(session.user.role === 'admin' ? ['Events', 'Admin'] : ['Events', 'My Bookings']).map((name) => (
-                <button key={name} aria-current={page === name ? 'page' : undefined}
-                  className={page === name ? '' : 'bg-stone-100 text-stone-800 hover:bg-stone-200'}
-                  disabled={busy} onClick={() => navigate(name)}>{name}</button>
-              ))}
-              <button className="bg-stone-100 text-stone-800 hover:bg-stone-200" disabled={busy} onClick={signOut}>Sign out</button>
-            </nav>
-          )}
-        </div>
-      </header>
-      <main className="mx-auto max-w-6xl px-5 py-8">
+      <Header session={session} page={page} busy={busy} navigate={navigate} signOut={signOut} />
+      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-9">
         {notice && (
           <p role={notice.error ? 'alert' : 'status'}
             className={`mb-5 rounded-lg p-3 ${notice.error ? 'bg-red-100 text-red-900' : 'bg-emerald-100 text-emerald-900'}`}>
