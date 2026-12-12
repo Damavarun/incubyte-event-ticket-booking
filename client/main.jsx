@@ -11,7 +11,7 @@ function Header({ session, page, busy, navigate, signOut }) {
   return (
     <header className="site-header">
       <div className="site-bar mx-auto max-w-7xl px-4 sm:px-6">
-        <span className="site-brand"><span className="ticket-mark" aria-hidden="true" />Ticketdesk</span>
+        <span className="site-brand"><span className="ticket-mark" aria-hidden="true" />Event Ticket Booking System</span>
         {session && (
           <>
             <nav aria-label="Main navigation" className="site-nav">
