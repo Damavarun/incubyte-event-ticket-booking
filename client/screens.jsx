@@ -90,8 +90,8 @@ export function Events({ events, now, search, busy, loadState, filtered, custome
             <label>Starts from<input type="datetime-local" name="from" /></label>
             <label>Starts to<input type="datetime-local" name="to" /></label>
             <div className="grid grid-cols-2 gap-3">
-              <label>Min price (?)<PriceInput name="minPrice" /></label>
-              <label>Max price (?)<PriceInput name="maxPrice" /></label>
+              <label>Min price (₹)<PriceInput name="minPrice" /></label>
+              <label>Max price (₹)<PriceInput name="maxPrice" /></label>
             </div>
           </div>
         </details>
@@ -149,7 +149,7 @@ export function Bookings({ bookings, now, busy, loadState, cancel }) {
           <article className={box} key={booking.id}>
             <h2 className="event-title">{booking.eventName}</h2>
             <div className="mt-2"><EventTime value={booking.startsAt} /></div>
-            <p className="my-3 text-sm">{booking.tickets} {booking.tickets === 1 ? 'ticket' : 'tickets'} � Total <strong>{price(booking.totalPriceCents)}</strong></p>
+            <p className="my-3 text-sm">{booking.tickets} {booking.tickets === 1 ? 'ticket' : 'tickets'} · Total <strong>{price(booking.totalPriceCents)}</strong></p>
             <p className={`w-fit rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${booking.status === 'confirmed' ? 'bg-emerald-50 text-emerald-800' : 'bg-stone-100 text-stone-700'}`}>{booking.status}</p>
             {booking.status === 'confirmed' && Date.parse(booking.startsAt) > now && (
               <button type="button" disabled={busy} className="mt-3" onClick={() => cancel(booking.id)}>Cancel booking</button>
@@ -214,7 +214,7 @@ export function Admin({ events, busy, change }) {
             <h2 className="event-title">{event.name}</h2>
             <p className="mt-1 break-words text-sm text-stone-600">{event.venue}</p>
             <div className="mt-1"><EventTime value={event.startsAt} /></div>
-            <p className="mt-2 text-sm">{event.code} � {event.availableSeats} seats</p>
+            <p className="mt-2 text-sm">{event.code} · {event.availableSeats} seats</p>
             <div className="my-3 flex gap-2">
               <button type="button" disabled={busy} onClick={() => setSelected(event)}>Edit</button>
               <button type="button" disabled={busy} className="bg-red-700 hover:bg-red-800"
