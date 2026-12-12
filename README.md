@@ -61,12 +61,15 @@ Both event read endpoints require a bearer token. `GET /api/events` returns even
 
 ## Test report
 
-### Submission UI verification
+### Submission verification
 
-The release review used an isolated copy of the application sources with the final UI. On Node 24.16.0, `npm test` passed all 20 checks, including admin creation, editing, seat additions and deletion, as well as customer booking, purchase-price preservation, cancellation and seat restoration. The React bundle and Tailwind stylesheet compiled with an offline preview build.
-
-A fresh Git clone was blocked by a GitHub connection error. `npm ci` could not complete and the offline npm cache was missing pinned Vite 6.0.0, so the standard production build could not be verified in this review. Final desktop and phone browser checks and screenshots of the event list, confirmed booking, and admin screen are pending. The results below record the earlier test run.
-
+| Check | Result |
+| --- | --- |
+| Fresh clone at `033dbf6` | Varun verified that `npm ci` succeeded, all 20 tests passed, and `npm run build` passed on retry after a local filesystem permission error. |
+| Public repository access | Varun verified that the public repository URL returned HTTP 200 without GitHub authentication. |
+| Independent test run | Codex matched the app and test sources against GitHub and ran `npm test` on Node 24.16.0. All 20 checks passed, including admin event management, customer search, booking, cancellation, and seat restoration. |
+| Local preview | Codex compiled and started an offline preview with local demo accounts and events. The SQLite database and demo credentials are outside the repository. |
+| Final browser checks and screenshots | Pending. The browser environment denied access to the local preview. Desktop and mobile UI flows and screenshot rendering were not verified in this pass. |
 
 The event management and booking tests initially returned 404. After implementation, all 20 checks passed, including inventory restoration, cancellation retries, and preserving the original purchase total.
 
@@ -88,6 +91,8 @@ Event listing and search Red commit captured the missing routes. The previous ei
 Varun recorded the original registration Red checkpoint locally as `7e39e3f`. The rewritten public GitHub history records that checkpoint as `19a5003`. ChatGPT Codex reproduced both Red failures from the original local checkpoint and reran `npm test` after implementation. Both registration tests passed.
 
 ## My AI Usage
+
+For the submission pass, I asked ChatGPT Codex to run and document the published build. Codex compared the local application and test sources with GitHub, compiled and started a local preview, seeded demo data locally, reran the API suite, and recorded my fresh-clone and unauthenticated access results separately. Local browser access was blocked, so no UI or screenshot results were recorded for this pass.
 
 For the final UI review, I asked ChatGPT Codex to compare the public frontend with the local updates and keep the assessment title, booking flows and three-line menu. Codex retained the existing interactions, refined the responsive ticket programme layout, added keyboard focus handling for the menu, ran the API suite and compiled an offline frontend preview. The verification limits are recorded in the test report.
 
