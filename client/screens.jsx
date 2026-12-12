@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 
 const box = 'surface min-w-0 p-5';
-const grid = 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3';
+const grid = 'layout-grid';
 const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' });
 const calendar = new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 const clock = new Intl.DateTimeFormat('en-IN', { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+const stubDay = new Intl.DateTimeFormat('en-IN', { day: '2-digit' });
+const stubMonth = new Intl.DateTimeFormat('en-IN', { month: 'short', year: 'numeric' });
 const price = (cents) => money.format(cents / 100);
 
 function location(value) {
@@ -28,6 +30,17 @@ function PriceInput({ name, defaultValue, required }) {
   return <input name={name} type="number" min="0" step="0.01" required={required} defaultValue={defaultValue} />;
 }
 
+function DateStub({ value }) {
+  const instant = new Date(value);
+  return (
+    <time dateTime={value} className="date-stub">
+      <span className="sr-only">{calendar.format(instant)}</span>
+      <span className="stub-day" aria-hidden="true">{stubDay.format(instant)}</span>
+      <span className="stub-month" aria-hidden="true">{stubMonth.format(instant)}</span>
+    </time>
+  );
+}
+
 function TicketForm({ event, busy, closed, book }) {
   const [quantity, setQuantity] = useState('1');
   const tickets = Number(quantity);
@@ -35,19 +48,19 @@ function TicketForm({ event, busy, closed, book }) {
   if (closed) return null;
 
   return (
-    <form className="mt-auto grid grid-cols-[auto_1fr] items-end gap-3 booking-panel p-3" onSubmit={(submit) => {
+    <form className="booking-panel" onSubmit={(submit) => {
       submit.preventDefault();
       if (valid && !busy) book(event.id, tickets);
     }}>
-      <label className="w-20">Tickets
+      <label>Tickets
         <input name="tickets" type="number" min="1" max={event.availableSeats} value={quantity}
           onChange={(change) => setQuantity(change.target.value)} required disabled={busy} />
       </label>
-      <div className="min-w-0 self-center text-right" aria-live="polite" aria-atomic="true">
-        <p className="text-xs font-medium text-stone-600">Booking total</p>
-        <p className="break-words text-lg font-bold tabular-nums">{valid ? price(event.priceCents * tickets) : '—'}</p>
+      <div className="ticket-total" aria-live="polite" aria-atomic="true">
+        <p className="text-sm font-medium text-stone-600">Booking total</p>
+        <p className="break-words text-lg font-bold tabular-nums">{valid ? price(event.priceCents * tickets) : '-'}</p>
       </div>
-      <button className="col-span-2 min-h-11" aria-label={`Book tickets for ${event.name}`} disabled={busy || !valid}>
+      <button className="book-button" aria-label={`Book tickets for ${event.name}`} disabled={busy || !valid}>
         Book tickets
       </button>
     </form>
@@ -57,10 +70,10 @@ function TicketForm({ event, busy, closed, book }) {
 export function Events({ events, now, search, busy, loadState, filtered, customer, book }) {
   return (
     <section>
-      <div className="events-heading mb-6">
-        <h1>Upcoming events</h1>
+      <div className="events-heading">
+        <h1 className="page-heading">Upcoming events</h1>
       </div>
-      <form className={`${box} ${grid} filter-panel mb-6`} aria-label="Filter events" onSubmit={(event) => {
+      <form className={`${box} ${grid} filter-panel`} aria-label="Filter events" onSubmit={(event) => {
         event.preventDefault();
         const params = new URLSearchParams();
         for (const [key, value] of new FormData(event.currentTarget)) {
@@ -71,59 +84,52 @@ export function Events({ events, now, search, busy, loadState, filtered, custome
         <label>Event name<input name="name" placeholder="e.g. City Jazz Night" /></label>
         <label>Venue or city<input name="venue" placeholder="e.g. Chennai" /></label>
         <label>Category<input name="category" /></label>
-        <details className="min-w-0 sm:col-span-2 lg:col-span-3">
-          <summary className="cursor-pointer py-1 text-sm font-semibold text-teal-800">Date and price filters</summary>
+        <details className="filter-wide">
+          <summary className="filter-summary">Date and price filters</summary>
           <div className={`${grid} pt-3`}>
             <label>Starts from<input type="datetime-local" name="from" /></label>
-            <label>Starts through<input type="datetime-local" name="to" /></label>
+            <label>Starts to<input type="datetime-local" name="to" /></label>
             <div className="grid grid-cols-2 gap-3">
-              <label>Min price<PriceInput name="minPrice" /></label>
-              <label>Max price<PriceInput name="maxPrice" /></label>
+              <label>Min price (?)<PriceInput name="minPrice" /></label>
+              <label>Max price (?)<PriceInput name="maxPrice" /></label>
             </div>
           </div>
         </details>
-        <div className="flex gap-2 sm:col-span-2 lg:col-span-3">
+        <div className="filter-actions filter-wide">
           <button disabled={busy}>Search</button>
           <button disabled={busy} type="reset" className="secondary-button">Clear</button>
         </div>
       </form>
-      {loadState === 'loading' && <p role="status" className="mb-4 text-stone-600">Loading events…</p>}
+      {loadState === 'loading' && <p role="status" className="mb-4 text-stone-600">Loading events.</p>}
       {loadState === 'ready' && events.length === 0 && (
         <p className={box}>{filtered ? 'No events match these filters. Clear or adjust them to try again.' : 'No upcoming events are scheduled.'}</p>
       )}
       {loadState === 'ready' && events.length > 0 && (
         <p className="mb-3 text-sm font-semibold text-stone-600" role="status">{events.length} {events.length === 1 ? 'event' : 'events'}</p>
       )}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div className="event-programme">
         {events.map((event) => {
           const started = Date.parse(event.startsAt) <= now;
-          const { venue, city } = location(event.venue);
           const soldOut = event.availableSeats === 0;
           return (
-            <article className={`${box} event-card flex flex-col`} key={event.id} data-category={event.category.toLowerCase()}>
-              <div className="event-card-title">
+            <article className="event-ticket" key={event.id}>
+              <DateStub value={event.startsAt} />
+              <div className="event-details">
                 <p className="event-category">{event.category}</p>
-                <h2 className="mt-2 break-words text-xl font-bold tracking-tight">{event.name}</h2>
+                <h2 className="event-title">{event.name}</h2>
+                <p className="event-venue">{event.venue}</p>
+                <p className="event-time">{clock.format(new Date(event.startsAt))}</p>
               </div>
-              <dl className="my-4 grid grid-cols-2 gap-3 border-b border-stone-100 pb-4">
-                <div className="min-w-0">
-                  <dt className="text-xs font-semibold text-stone-600">Location</dt>
-                  <dd className="break-words text-sm font-medium">{venue}</dd>
-                  {city && <dd className="break-words text-sm text-stone-600">{city}</dd>}
+              <div className="event-checkout">
+                <div className="event-price-row">
+                  <p><strong>{event.priceCents === 0 ? 'Free' : price(event.priceCents)}</strong>
+                    {event.priceCents > 0 && <span className="ml-1 text-sm text-stone-600">per ticket</span>}</p>
+                  <p className="seat-status">
+                    {started ? 'Started' : soldOut ? 'Sold out' : `${event.availableSeats} ${event.availableSeats === 1 ? 'seat' : 'seats'} left`}
+                  </p>
                 </div>
-                <div className="min-w-0">
-                  <dt className="text-xs font-semibold text-stone-600">Date &amp; time</dt>
-                  <dd><EventTime value={event.startsAt} /></dd>
-                </div>
-              </dl>
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                <p><strong>{event.priceCents === 0 ? 'Free' : price(event.priceCents)}</strong>
-                  {event.priceCents > 0 && <span className="ml-1 text-sm text-stone-600">per ticket</span>}</p>
-                <p className={`rounded-full px-2.5 py-1 text-xs font-semibold ${soldOut || started ? 'bg-stone-100 text-stone-700' : 'bg-emerald-50 text-emerald-800'}`}>
-                  {started ? 'Started' : soldOut ? 'Sold out' : `${event.availableSeats} ${event.availableSeats === 1 ? 'seat' : 'seats'} left`}
-                </p>
+                {customer && <TicketForm event={event} busy={busy} closed={started || soldOut} book={book} />}
               </div>
-              {customer && <TicketForm event={event} busy={busy} closed={started || soldOut} book={book} />}
             </article>
           );
         })}
@@ -136,14 +142,14 @@ export function Bookings({ bookings, now, busy, loadState, cancel }) {
   return (
     <section>
       <h1 className="page-heading mb-5">My Bookings</h1>
-      {loadState === 'loading' && <p role="status">Loading bookings…</p>}
+      {loadState === 'loading' && <p role="status">Loading bookings.</p>}
       {loadState === 'ready' && bookings.length === 0 && <p className={box}>You have no bookings yet.</p>}
       <div className={grid}>
         {bookings.map((booking) => (
           <article className={box} key={booking.id}>
-            <h2 className="text-xl font-bold">{booking.eventName}</h2>
+            <h2 className="event-title">{booking.eventName}</h2>
             <div className="mt-2"><EventTime value={booking.startsAt} /></div>
-            <p className="my-3 text-sm">{booking.tickets} {booking.tickets === 1 ? 'ticket' : 'tickets'} · Total <strong>{price(booking.totalPriceCents)}</strong></p>
+            <p className="my-3 text-sm">{booking.tickets} {booking.tickets === 1 ? 'ticket' : 'tickets'} � Total <strong>{price(booking.totalPriceCents)}</strong></p>
             <p className={`w-fit rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${booking.status === 'confirmed' ? 'bg-emerald-50 text-emerald-800' : 'bg-stone-100 text-stone-700'}`}>{booking.status}</p>
             {booking.status === 'confirmed' && Date.parse(booking.startsAt) > now && (
               <button type="button" disabled={busy} className="mt-3" onClick={() => cancel(booking.id)}>Cancel booking</button>
@@ -205,10 +211,10 @@ export function Admin({ events, busy, change }) {
       <div className={grid}>
         {events.map((event) => (
           <article className={box} key={event.id}>
-            <h2 className="text-xl font-bold">{event.name}</h2>
+            <h2 className="event-title">{event.name}</h2>
             <p className="mt-1 break-words text-sm text-stone-600">{event.venue}</p>
             <div className="mt-1"><EventTime value={event.startsAt} /></div>
-            <p className="mt-2 text-sm">{event.code} · {event.availableSeats} seats</p>
+            <p className="mt-2 text-sm">{event.code} � {event.availableSeats} seats</p>
             <div className="my-3 flex gap-2">
               <button type="button" disabled={busy} onClick={() => setSelected(event)}>Edit</button>
               <button type="button" disabled={busy} className="bg-red-700 hover:bg-red-800"
