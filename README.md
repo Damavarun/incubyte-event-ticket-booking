@@ -26,7 +26,7 @@ $env:ADMIN_PASSWORD = [System.Net.NetworkCredential]::new('', $secret).Password
 try { npm run admin } finally { Remove-Item Env:ADMIN_PASSWORD }
 ```
 
-Use that account to create a future event. The city field is optional and is saved as part of the venue so it can be searched. The UI displays ticket prices in INR and shows event times in the viewer’s local time zone. Sign out and create a customer account through the signup form to search, book, and cancel. The admin command creates a new account and rejects an existing email.
+Use that account to create a future event. Demo events and bookings live in the local SQLite database. The repository contains test fixtures and starts without seeded demo data. The city field is optional and is saved as part of the venue so it can be searched. The UI displays ticket prices in INR and shows event times in the viewer’s local time zone. Sign out and create a customer account through the signup form to search, book, and cancel. The admin command creates a new account and rejects an existing email.
 
 ## API
 
@@ -61,6 +61,13 @@ Both event read endpoints require a bearer token. `GET /api/events` returns even
 
 ## Test report
 
+### Submission UI verification
+
+The release review used an isolated copy of the application sources with the final UI. On Node 24.16.0, `npm test` passed all 20 checks, including admin creation, editing, seat additions and deletion, as well as customer booking, purchase-price preservation, cancellation and seat restoration. The React bundle and Tailwind stylesheet compiled with an offline preview build.
+
+A fresh Git clone was blocked by a GitHub connection error. `npm ci` could not complete and the offline npm cache was missing pinned Vite 6.0.0, so the standard production build could not be verified in this review. Final desktop and phone browser checks and screenshots of the event list, confirmed booking, and admin screen are pending. The results below record the earlier test run.
+
+
 The event management and booking tests initially returned 404. After implementation, all 20 checks passed, including inventory restoration, cancellation retries, and preserving the original purchase total.
 
 Event listing and search Red commit captured the missing routes. The previous eight checks passed and the new assertions received 404 instead of 401 or 200. After implementation, `npm test` on Node 24.16.0 passed all 18 checks, including each filter in isolation and all filters together.
@@ -78,9 +85,11 @@ Event listing and search Red commit captured the missing routes. The previous ei
 | Browser smoke test | Verified customer sign-in, event search, booking and cancellation, and admin seat additions. |
 | Submission screenshots and Git bundle | Pending. |
 
-Varun recorded the registration Red checkpoint locally as `19a5003`. ChatGPT Codex verified that commit on `main`, reproduced both failures, and reran `npm test` after implementation. Both tests passed.
+Varun recorded the original registration Red checkpoint locally as `7e39e3f`. The rewritten public GitHub history records that checkpoint as `19a5003`. ChatGPT Codex reproduced both Red failures from the original local checkpoint and reran `npm test` after implementation. Both registration tests passed.
 
 ## My AI Usage
+
+For the final UI review, I asked ChatGPT Codex to compare the public frontend with the local updates and keep the assessment title, booking flows and three-line menu. Codex retained the existing interactions, refined the responsive ticket programme layout, added keyboard focus handling for the menu, ran the API suite and compiled an offline frontend preview. The verification limits are recorded in the test report.
 
 For event listing and search, I asked ChatGPT Codex to reuse the local Red tests and complete the TDD cycle on GitHub. Codex ran the Red suite, committed the tests, implemented both authenticated routes with parameterized SQLite queries, and verified the full Green suite.
 
