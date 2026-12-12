@@ -1,28 +1,46 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { request } from './api.mjs';
 import { Admin, Bookings, Events } from './screens.jsx';
 import './styles.css';
 
 function Header({ session, page, busy, navigate, signOut }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuToggle = useRef(null);
   const admin = session?.user.role === 'admin';
+
+  function closeMenu(event) {
+    if (event.key !== 'Escape' || !menuOpen) return;
+    setMenuOpen(false);
+    menuToggle.current?.focus();
+  }
   const pages = [{ id: 'Events', label: 'Explore events' },
     admin ? { id: 'Admin', label: 'Manage events' } : { id: 'My Bookings', label: 'My bookings' }];
   return (
-    <header className="site-header">
-      <div className="site-bar mx-auto max-w-7xl px-4 sm:px-6">
+    <header className="site-header" onKeyDown={closeMenu}>
+      <div className="site-bar content-width">
         <span className="site-brand"><span className="ticket-mark" aria-hidden="true" />Event Ticket Booking System</span>
         {session && (
           <>
-            <nav aria-label="Main navigation" className="site-nav">
-              {pages.map(({ id, label }) => (
-                <button key={id} aria-current={page === id ? 'page' : undefined}
-                  disabled={busy} onClick={() => navigate(id)}>{label}</button>
-              ))}
-            </nav>
-            <div className="site-account">
-              {admin && <span className="account-role">Admin</span>}
-              <button type="button" disabled={busy} onClick={signOut}>Sign out</button>
+            <button ref={menuToggle} type="button" className="menu-toggle" aria-label="Navigation menu"
+              aria-expanded={menuOpen} aria-controls="site-menu" onClick={() => setMenuOpen(!menuOpen)}>
+              <span className="menu-icon" aria-hidden="true"><span /><span /><span /></span>
+            </button>
+            <div id="site-menu" className="site-menu" hidden={!menuOpen}>
+              <nav aria-label="Main navigation" className="site-nav">
+                {pages.map(({ id, label }) => (
+                  <button type="button" key={id} aria-current={page === id ? 'page' : undefined}
+                    disabled={busy} onClick={() => {
+                      setMenuOpen(false);
+                      navigate(id);
+                      menuToggle.current?.focus();
+                    }}>{label}</button>
+                ))}
+              </nav>
+              <button type="button" className="sign-out" disabled={busy} onClick={() => {
+                setMenuOpen(false);
+                signOut();
+              }}>Sign out</button>
             </div>
           </>
         )}
@@ -36,7 +54,7 @@ function Credentials({ submit, busy }) {
 
   return (
     <section className="surface auth-panel mx-auto max-w-md p-6 sm:p-8">
-      <h1 className="mb-6 text-3xl font-bold tracking-tight">{signup ? 'Create your account' : 'Sign in'}</h1>
+      <h1 className="page-heading mb-6">{signup ? 'Create your account' : 'Sign in'}</h1>
       <form className="grid gap-4" onSubmit={(event) => {
         event.preventDefault();
         submit(Object.fromEntries(new FormData(event.currentTarget)), signup, () => setSignup(false));
@@ -135,7 +153,7 @@ function App() {
   return (
     <>
       <Header session={session} page={page} busy={busy} navigate={navigate} signOut={signOut} />
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-9">
+      <main className="content-width page-content">
         {notice && (
           <p role={notice.error ? 'alert' : 'status'}
             className={`mb-5 rounded-lg p-3 ${notice.error ? 'bg-red-100 text-red-900' : 'bg-emerald-100 text-emerald-900'}`}>
