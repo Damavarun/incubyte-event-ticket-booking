@@ -9,6 +9,10 @@ Browser review on December 13, 2026 confirmed these shared pages show partial ex
 1. [Finish Event Booking Assessment](https://chatgpt.com/share/6b1e2b51-232c-83ec-9246-cc8f268d280c)
 2. [Build TDD Ticket Booking App](https://chatgpt.com/share/6b1e2842-8840-83ee-88b1-b4a538fa0324)
 
+## Additional stage-review context
+
+The project owner supplied two partial excerpts from an earlier stage-by-stage review. They report an earlier 24-check run, discuss the Stage 3–9 verification gaps then identified, and note the planned exact versus implemented partial category matching. The root README records how those earlier findings compare with the current verification. These excerpts are context only, not complete transcripts, and do not satisfy the assessment's chat-history requirement.
+
 Open each link and confirm it contains the full conversation. Export or save the complete history in the format provided by the tool, then place the unedited file in this `prompts/` folder. If a conversation cannot be exported or shared in full, follow the assessment's fallback: paste the complete conversation into a clearly named file and identify the AI tool. Do not use a summary or a newly reconstructed prompt list as a replacement.
 
 ## Before submission
