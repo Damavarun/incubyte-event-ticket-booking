@@ -32,7 +32,14 @@ function TicketForm({ event, busy, closed, book }) {
   const [quantity, setQuantity] = useState('1');
   const tickets = Number(quantity);
   const valid = Number.isSafeInteger(tickets) && tickets >= 1 && tickets <= event.availableSeats;
-  if (closed) return null;
+  if (closed) {
+    return (
+      <button type="button" className="mt-auto min-h-11"
+        aria-label={`Book tickets for ${event.name}`} disabled>
+        Book tickets
+      </button>
+    );
+  }
 
   return (
     <form className="mt-auto grid grid-cols-[auto_1fr] items-end gap-3 booking-panel p-3" onSubmit={(submit) => {
@@ -45,7 +52,7 @@ function TicketForm({ event, busy, closed, book }) {
       </label>
       <div className="min-w-0 self-center text-right" aria-live="polite" aria-atomic="true">
         <p className="text-xs font-medium text-stone-600">Booking total</p>
-        <p className="break-words text-lg font-bold tabular-nums">{valid ? price(event.priceCents * tickets) : '—'}</p>
+        <p className="break-words text-lg font-bold tabular-nums">{valid ? price(event.priceCents * tickets) : '-'}</p>
       </div>
       <button className="col-span-2 min-h-11" aria-label={`Book tickets for ${event.name}`} disabled={busy || !valid}>
         Book tickets
@@ -89,7 +96,7 @@ export function Events({ events, now, search, busy, loadState, filtered, custome
           <button disabled={busy} type="reset" className="secondary-button">Clear</button>
         </div>
       </form>
-      {loadState === 'loading' && <p role="status" className="mb-4 text-stone-600">Loading events…</p>}
+      {loadState === 'loading' && <p role="status" className="mb-4 text-stone-600">Loading events.</p>}
       {loadState === 'ready' && events.length === 0 && (
         <p className="surface empty-panel">{filtered ? 'No events match these filters. Clear or adjust them to try again.' : 'No upcoming events are scheduled.'}</p>
       )}
@@ -139,14 +146,14 @@ export function Bookings({ bookings, now, busy, loadState, cancel }) {
     <section>
       <h1 className="page-heading mb-2">My Bookings</h1>
       <p className="section-intro mb-5">View your tickets or cancel a booking before its event starts.</p>
-      {loadState === 'loading' && <p role="status">Loading bookings…</p>}
+      {loadState === 'loading' && <p role="status">Loading bookings.</p>}
       {loadState === 'ready' && bookings.length === 0 && <p className={box}>You have no bookings yet.</p>}
       <div className={grid}>
         {bookings.map((booking) => (
           <article className={box} key={booking.id}>
             <h2 className="text-xl font-bold">{booking.eventName}</h2>
             <div className="mt-2"><EventTime value={booking.startsAt} /></div>
-            <p className="my-3 text-sm">{booking.tickets} {booking.tickets === 1 ? 'ticket' : 'tickets'} · Total <strong>{price(booking.totalPriceCents)}</strong></p>
+            <p className="my-3 text-sm">{booking.tickets} {booking.tickets === 1 ? 'ticket' : 'tickets'} � Total <strong>{price(booking.totalPriceCents)}</strong></p>
             <p className={`w-fit rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${booking.status === 'confirmed' ? 'bg-emerald-50 text-emerald-800' : 'bg-stone-100 text-stone-700'}`}>{booking.status}</p>
             {booking.status === 'confirmed' && Date.parse(booking.startsAt) > now && (
               <button type="button" disabled={busy} className="mt-3" onClick={() => cancel(booking.id)}>Cancel booking</button>
@@ -212,7 +219,7 @@ export function Admin({ events, busy, change }) {
             <h2 className="text-xl font-bold">{event.name}</h2>
             <p className="mt-1 break-words text-sm text-stone-600">{event.venue}</p>
             <div className="mt-1"><EventTime value={event.startsAt} /></div>
-            <p className="mt-2 text-sm">{event.code} · {event.availableSeats} seats</p>
+            <p className="mt-2 text-sm">{event.code} � {event.availableSeats} seats</p>
             <div className="my-3 flex gap-2">
               <button type="button" disabled={busy} onClick={() => setSelected(event)}>Edit</button>
               <button type="button" disabled={busy} className="destructive-button"
