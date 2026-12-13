@@ -117,8 +117,7 @@ const eventDetails = {
 test('demo seed adds four upcoming events exactly once', (t) => {
   const db = new DatabaseSync(':memory:');
   t.after(() => db.close());
-  createApp(db);
-  seedDemoEvents(db);
+  createApp(db, Date.now, true);
   seedDemoEvents(db);
 
   const events = manageEvents(db);
