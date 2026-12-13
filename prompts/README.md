@@ -1,10 +1,19 @@
 # Assessment chat records
 
-The following complete conversations are still needed:
+## Supplied records
 
-- [ ] **Build TDD Ticket Booking App** — initial requirements, setup and registration TDD work.
-- [ ] **Event Ticket Booking System build and final submission audit** — implementation, tests, GitHub work, screenshots and submission review. If these are two parts of one chat, include the complete original conversation once.
+| Conversation | Tool | Record | Reviewed coverage |
+| --- | --- | --- | --- |
+| Build TDD Ticket Booking App | ChatGPT/Codex | [Original shared conversation](https://chatgpt.com/share/6b1e201a-a37c-83ee-9420-2121d068ea92) | Opens with the assessment build prompt and includes the follow-up about continuing registration. The visible record contains two user messages and two assistant responses and ends at the initial Git write blocker. |
+| Finish Event Booking Assessment | ChatGPT/Codex | [Shared disclosure discussion](https://chatgpt.com/share/6b1e1f28-056c-83ec-867b-ba50a1804991?no_universal_links=1) | The supplied link shows three user messages and three assistant responses about the AI disclosure and checklist. Earlier implementation and audit exchanges are absent from the visible record. |
 
-Open each conversation in its original tool. Save the complete original export in this folder, or provide a public share link that opens the complete conversation. If the tool cannot export or save the chat, copy the complete conversation into a file and identify the tool. Preserve the original format and include all turns. Redact only credentials, personal information and local file paths. Remove the earlier GitHub login code before publishing and check share links for permitted redactions before adding them.
+Both links opened during review on December 13, 2026. No GitHub device login code or common API-token pattern was found in the visible conversation text. This review covers the content visible at that time.
 
-No complete exports or share links have been supplied for this audit.
+## Still needed
+
+- [ ] The complete implementation and final audit conversation, including earlier coding, debugging, GitHub, UI and screenshot work.
+- [ ] The complete planning and project-review conversation used to prepare development instructions and review the application, if it is a separate session.
+
+Include every distinct AI session used for the assessment once. The supplied initial TDD record covers the early registration stage. The short disclosure discussion does not cover the implementation stage.
+
+Keep complete original exports or complete public share links. Preserve original formats and all turns. Redact only credentials, personal information and local file paths as permitted by the assessment. Remove the earlier GitHub login code before publishing. If sharing omits earlier messages, supply the original complete export or, when the tool cannot export or save the conversation, copy all messages in order and identify the tool.
