@@ -25,6 +25,22 @@ export function initializeEvents(db: DatabaseSync) {
   `);
 }
 
+const demoEvents = [
+  ['DEMO-JAZZ', 'Chennai Jazz Evening', 'Music Academy, Chennai', 'Music', '2030-02-16T13:30:00.000Z', 75000, 120],
+  ['DEMO-THEATRE', 'Bengaluru Theatre Festival', 'Ranga Shankara, Bengaluru', 'Theatre', '2030-03-09T12:30:00.000Z', 45000, 80],
+  ['DEMO-TECH', 'Hyderabad Developer Conference', 'HITEX, Hyderabad', 'Technology', '2030-04-20T04:30:00.000Z', 0, 200],
+  ['DEMO-SPORT', 'Pune Futsal Championship', 'Balewadi Sports Complex, Pune', 'Sports', '2030-05-11T10:30:00.000Z', 25000, 150],
+] as const;
+
+export function seedDemoEvents(db: DatabaseSync) {
+  const insert = db.prepare(`
+    INSERT OR IGNORE INTO events
+      (code, name, venue, category, starts_at, price_cents, available_seats)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+  `);
+  for (const event of demoEvents) insert.run(...event);
+}
+
 export function createEvent(db: DatabaseSync, input: EventInput | null | undefined) {
   const code = readText(input?.code).toUpperCase();
   const name = readText(input?.name);
