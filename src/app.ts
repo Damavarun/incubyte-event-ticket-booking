@@ -3,7 +3,7 @@ import { DatabaseSync } from 'node:sqlite';
 import express from 'express';
 import { initializeAccounts, registerCustomer, RegistrationError } from './accounts.ts';
 import { createAuthentication, requireAdmin } from './auth.ts';
-import { addSeats, createEvent, deleteEvent, initializeEvents, listUpcomingEvents, manageEvents, updateEvent } from './events.ts';
+import { addSeats, createEvent, deleteEvent, initializeEvents, listUpcomingEvents, manageEvents, seedDemoEvents, updateEvent } from './events.ts';
 
 import { book, cancelBooking, initializeBookings, listBookings } from './bookings.ts';
 
@@ -15,6 +15,7 @@ function openDatabase() {
 export function createApp(db = openDatabase(), now = Date.now) {
   initializeAccounts(db);
   initializeEvents(db);
+  if (process.env.SEED_DEMO_EVENTS === 'true') seedDemoEvents(db);
   initializeBookings(db);
   const auth = createAuthentication(db, now);
   const app = express();
