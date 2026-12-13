@@ -73,6 +73,20 @@ Both event read endpoints require a bearer token. `GET /api/events` returns even
 
 ## Test report
 
+### Final assessment audit
+
+At the start of the audit, `main` was one README-only commit ahead of midnight-blue release `95098af`. Codex opened the four committed screenshots and checked the assessment title, midnight-blue styling, and three-line toggle at desktop and phone widths. The screenshots show the event list, an active confirmed booking, and the admin controls using local demo data. The audit changes only unavailable-event controls, which are not shown in these screenshots.
+
+| Brief requirement | Implementation and audit evidence |
+| --- | --- |
+| Persistent SQLite and token authentication | The server opens a file-backed SQLite database. Registration and login tests cover customer-only signup, password hashing, bad credentials and bearer-token validity and expiry. |
+| Event list and search | Both endpoints require a token. Tests verify the upcoming-event cutoff and text, date and price filters individually and together. |
+| Admin event management | Create, update, delete and add-seats routes require an admin. Tests cover create, update, deletion of an unbooked event, stock additions and duplicate codes on create and update. An event with booking history is retained so its records remain accessible. |
+| Ticket purchase and availability | SQLite transactions record the customer, event, quantity, total at purchase, booking time and status alongside seat changes. Tests cover invalid quantities, overbooking, started events, purchase-price preservation and two requests for the last seat. |
+| Booking list and cancellation | Tests verify ownership, the exact event-start cutoff, restoration of seats and rejection of a second cancellation. |
+| React, HTML5, CSS3 and Tailwind frontend | Source review confirmed sign-up, sign-in, event browsing and filters, quantity and price preview, My Bookings and cancellation, and all four admin actions. A static React render check failed on the old hidden booking control and passed after the fix for available, sold-out and started events. |
+| Verification scope | Codex ran `npm test` from an isolated copy on Node 24.16.0. All 24 checks passed and the offline frontend preview compiled. Existing browser checks and production build results are recorded below. This audit did not rerun browser automation or the standard production build. |
+
 ### Submission verification
 
 | Check | Result |
@@ -106,6 +120,8 @@ Event listing and search Red commit captured the missing routes. The previous ei
 Varun recorded the original registration Red checkpoint locally as `7e39e3f`. The rewritten public GitHub history records that checkpoint as `19a5003`. ChatGPT Codex reproduced both Red failures from the original local checkpoint and reran `npm test` after implementation. Both registration tests passed.
 
 ## My AI Usage
+
+For the final audit, I asked Codex to check each requirement against the repository and the submitted screenshots. Codex added and ran the booking and event regression tests, reproduced the missing unavailable-event button with a static React render check, and verified the disabled control after fixing it. The frontend-design skill provided UI guidance during refinement. Codex implemented the styling and interaction changes. I reviewed the city, date, time, price and live total, requested the three-line menu on both widths, and selected the midnight-blue version after spotting a mismatch with the earlier green screenshots.
 
 For the final presentation, I asked ChatGPT Codex to restore the midnight-blue design and capture matching browser screenshots. Codex restored the frontend, verified the build and automated tests, and captured the customer and admin screens using local demo data.
 
