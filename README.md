@@ -126,4 +126,12 @@ For event listing and search, I asked ChatGPT Codex to reuse the local Red tests
 | Login and bearer authentication in ChatGPT Codex | Write the Red login tests, then verify the checkpoint and implement login and reusable authentication | Varun committed the login Red tests. Codex verified the commit, observed the protected-route test fail before implementation, added credential checks and expiring SQLite sessions, and ran all five tests successfully. |
 | Event creation in ChatGPT Codex | Test admin creation, SQLite persistence, and authorization before implementing the endpoint | Varun committed the Red tests. Codex verified the commit, added the event route with bearer authentication and an admin role check, and ran all eight tests successfully. |
 
-Personal reflection is pending Varun's own writing or confirmation. See [conversation export checklist](prompts/README.md).
+### Personal reflection
+
+I used ChatGPT/Codex to interpret the assessment, plan the implementation, write tests and code, troubleshoot setup issues, and verify the application. I also used Claude for a verification pass and screenshot work, and used the frontend-design skill during UI refinement.
+
+I reviewed the running application and asked for specific improvements. These included clearer city, date, time and price information, a live booking total, multiple demo events, and a three-line navigation toggle on desktop and mobile. When the screenshots showed the green design, I identified the mismatch and requested the midnight-blue version with matching screenshots.
+
+AI helped me work through implementation and environment problems, while the tests and browser checks provided evidence that the changes worked. I ran local Git commands when the agent could not write commits. This experience showed me the importance of checking AI output, keeping the published app and documentation consistent, and recording the assistance transparently.
+
+See the [conversation export checklist](prompts/README.md).
