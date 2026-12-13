@@ -96,7 +96,6 @@ At the start of the audit, `main` was one README-only commit ahead of midnight-b
 | Public repository access | Varun verified that the public repository URL returned HTTP 200 without GitHub authentication. |
 | Independent test run | Codex matched the app and test sources against GitHub and ran `npm test` on Node 24.16.0. All 20 checks passed, including admin event management, customer search, booking, cancellation, and seat restoration. |
 | Local preview | Codex compiled and started an offline preview with local demo accounts and events. The SQLite database and demo credentials are outside the repository. |
-| Browser check on December 12, 2026 | Claude ran the customer and admin flows in headless Chromium at 1280px and 390px widths, on a clone of `5667a4d` with the label fix below. All scripted checks passed on that earlier design. |
 | Codex browser recheck | In the fresh clone, Codex verified admin event creation, customer sign-up and sign-in, a two-ticket booking and cancellation. At 390px, the three-line menu worked and the page had no horizontal overflow. |
 | Label fix | The patch restores the rupee sign and separators that had been saved as `?` and replacement characters in `client/screens.jsx`. `npm test` passed all 20 tests and `npm run build` passed with the fix applied. |
 
@@ -130,7 +129,7 @@ I used the assessment PDF to set the scope, then gave the AI one milestone at a 
 | Refine the interface | Keep the assessment title and existing booking flows. Show city, date, time, price and a live ticket total clearly. Add several demo events and use the same three-line navigation toggle on desktop and mobile. | I reviewed the running app and selected the midnight-blue design. When the screenshots showed the earlier green version, I asked for screenshots that matched the selected build. |
 | Audit the submission | Compare every endpoint, business rule and deliverable with the PDF. Fix confirmed mismatches and record only checks that were actually run. | Codex found that unavailable events hid the booking button, reproduced the issue, and verified the disabled control after the fix. The final audit ran 24 passing test checks. |
 
-ChatGPT helped me interpret the brief and turn it into implementation instructions. Codex wrote and updated code and tests, debugged setup and Git issues, and performed implementation and audit checks. Claude handled a separate verification pass, fixed garbled price and booking labels, ran browser checks, and captured screenshots. The frontend-design skill provided design guidance during refinement. The [test report](#test-report) records the verification evidence and its limits.
+ChatGPT helped me interpret the brief and turn it into implementation instructions. Codex wrote and updated code and tests, debugged setup and Git issues, and performed implementation and audit checks. Codex also assisted with UI refinement, browser verification, and screenshots. The [test report](#test-report) records the verification evidence and its limits.
 
 ### Personal reflection
 
