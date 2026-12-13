@@ -62,7 +62,7 @@ All event and booking endpoints require a bearer token from login.
 
 ## Design decisions to discuss
 
-Both event read endpoints require a bearer token. `GET /api/events` returns events that start after the current time, earliest first. `GET /api/events/search` also accepts `name`, `venue`, `category`, `from`, `to`, `minPrice`, and `maxPrice`. Text filters match substrings using SQLite's lowercase comparison. Date bounds are inclusive and accept ISO 8601 timestamps. Price bounds are inclusive and use major currency units, so `25.00` matches `priceCents: 2500`. All supplied filters apply together.
+Both event read endpoints require a bearer token. `GET /api/events` returns events that start after the current time, earliest first. `GET /api/events/search` also accepts `name`, `venue`, `category`, `from`, `to`, `minPrice`, and `maxPrice`. Text filters match substrings using SQLite's lowercase comparison. Date bounds are inclusive and accept ISO 8601 timestamps. Price bounds are inclusive and use major currency units, so `25.00` matches `priceCents: 2500`. All supplied filters apply together. Category uses the same case-insensitive substring matching as name and venue. Reversed date or price bounds return HTTP 200 with an empty list. Malformed date or price values return HTTP 400.
 
 - Public registration always assigns the customer role. SQLite stores a salted scrypt password hash and the response contains only public account fields. A separate provisioning command creates admin accounts.
 - The authentication middleware hashes the bearer token with SHA-256 and looks up an unexpired session in SQLite. It loads the current account and role for each protected request and exposes them through `response.locals.user`. SQLite stores only the token digest and session metadata.
@@ -72,6 +72,12 @@ Both event read endpoints require a bearer token. `GET /api/events` returns even
 - The frontend uses a login response with a token and user, event objects with a price in minor units, and a separate admin listing endpoint so admins can manage past events. The admin listing is an addition to the required API routes.
 
 ## Test report
+
+### Follow-up regression verification
+
+On Node 24.16.0, the full suite passed **32 checks** and the standard production build passed with Vite 6.0.0 after a lockfile-based dependency install. The added API tests cover malformed event fields, invalid and overflowing seat additions, missing and invalid authentication, customer access to admin routes, unknown events, and deletion with confirmed or cancelled booking history.
+
+A SQLite trigger forced the booking insert to fail after the seat update. The API returned 500, the transaction restored the original inventory, no booking was recorded, and a retry succeeded after removing the test trigger. A separate two-customer scenario verified that a stale last-seat request receives 409 with an unavailable-ticket error and that the refreshed list shows zero seats. Source review confirmed that the client displays the API error and requests updated availability. The current desktop and mobile flows were not rerun in the browser because a saved permission or managed policy blocks the local preview origin. Earlier browser results remain below.
 
 ### Final assessment audit
 
