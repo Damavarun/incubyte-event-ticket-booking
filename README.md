@@ -4,7 +4,7 @@ An Incubyte TDD kata that uses Express, TypeScript, SQLite, React, and Tailwind.
 
 ## Screenshots
 
-These four screenshots show the final midnight-blue build running locally with demo data. Codex captured the event list, a confirmed booking, and admin management in the browser, plus the event list at 390px. The production build and all 20 tests passed.
+These four screenshots show the final midnight-blue build running locally with demo data. Codex captured the event list, a confirmed booking, and admin management in the browser, plus the event list at 390px. The production build and all 32 tests passed.
 
 | Browse and book | My bookings |
 | --- | --- |
@@ -91,7 +91,7 @@ At the start of the audit, `main` was one README-only commit ahead of midnight-b
 | Ticket purchase and availability | SQLite transactions record the customer, event, quantity, total at purchase, booking time and status alongside seat changes. Tests cover invalid quantities, overbooking, started events, purchase-price preservation and two requests for the last seat. |
 | Booking list and cancellation | Tests verify ownership, the exact event-start cutoff, restoration of seats and rejection of a second cancellation. |
 | React, HTML5, CSS3 and Tailwind frontend | Source review confirmed sign-up, sign-in, event browsing and filters, quantity and price preview, My Bookings and cancellation, and all four admin actions. A static React render check failed on the old hidden booking control and passed after the fix for available, sold-out and started events. |
-| Verification scope | Codex ran `npm test` from an isolated copy on Node 24.16.0. All 24 checks passed and the offline frontend preview compiled. Existing browser checks and production build results are recorded below. This audit did not rerun browser automation or the standard production build. |
+| Verification scope | Codex ran the final API suite and production build from the audited source. All 32 checks passed and Vite 6.0.0 built successfully. The managed browser still blocks the local preview origin, so the latest stale-seat scenario is verified by API testing and source review; earlier desktop and mobile browser evidence remains recorded below. |
 
 ### Submission verification
 
@@ -126,19 +126,42 @@ Varun recorded the original registration Red checkpoint locally as `7e39e3f`. Th
 
 ## My AI Usage
 
-I used the assessment PDF to set the scope, then gave the AI one milestone at a time. My prompts specified what to preserve, what to change, and how to verify the result. I reviewed the running app, made design decisions, and ran local Git commands when Codex could not write to the repository.
+I used ChatGPT/Codex throughout this assessment, but I directed the requirements, reviewed the results, chose the final design, and decided which changes to accept. I worked milestone by milestone so that each request named the behavior, important edge cases, and the evidence I expected. When the workspace could edit source files but could not write Git metadata, I ran the supplied Git commands locally and returned the commit hashes so the Red → Green workflow could continue.
 
-| Stage | What I asked for | How I checked the result |
-| --- | --- | --- |
-| Define the project | Use the assessment PDF as the source of truth. Build with Express, TypeScript, persistent SQLite, and a React SPA. Keep the code readable enough to discuss in an interview. | I asked Codex to inspect the existing files and commits first, then continue from the next incomplete milestone. |
-| Build in TDD milestones | Make the login tests fail before implementing login. Return the same `401` for a wrong password and an unknown email, and keep password hashes out of responses. For event search, test each filter and prove they work together. | I asked for verified Red and Green results, narrow staging, and commit hashes. I made local commits when the workspace blocked Git writes. |
+| Area | What I asked Codex to help with | What Codex contributed | How I reviewed or verified it |
+| --- | --- | --- | --- |
+| Assessment interpretation and planning | Treat the assessment PDF as the source of truth, inspect the existing project and Git history, use Express/TypeScript, persistent SQLite, React and Tailwind, and keep decisions simple enough to explain in an interview. | Broke the brief into registration, authentication, event management, search, booking, cancellation, frontend and submission milestones. | I continued one stage at a time and corrected the scope when records or claims did not match what had actually happened. |
+| Registration TDD | Verify the existing Red checkpoint, make public signup always create a customer, store a salted scrypt hash, and never return password data. | Implemented and tested registration validation, email normalization, customer-only roles, hashing, duplicate rejection and persistence. | I committed locally when Git writes were blocked. The original local Red commit is `7e39e3f`; the rewritten public-history checkpoint is `19a5003`. |
+| Login and authentication | Test valid login, identical generic `401` responses for a wrong password and unknown email, and valid, missing, invalid and expired bearer tokens. | Added scrypt verification, expiring random sessions, hashed token storage and reusable authentication middleware. | The suite verifies each token case and confirms that responses do not expose password hashes. |
+| Events and search | Require admins for event writes; reject duplicate normalized codes; list only upcoming events; support name, venue, category, date and price filters, including a combined-filter case. | Implemented event creation, update, deletion, seat additions and authenticated listing/search with parameterized SQLite queries. | Tests cover authorization, malformed data, duplicates on create and update, unknown events, inclusive bounds, combined filters and the documented reversed-range behavior. |
+| Booking and cancellation | Validate quantities, reject overbooking and started events, preserve the purchase price, scope bookings to their owner, restore seats once, and handle competing requests for the final seat. | Implemented transactional booking and cancellation with ownership, status and start-time checks. | Regression tests cover zero, negative and fractional quantities, insufficient seats, price changes, ownership, cancellation cutoff, repeat cancellation, last-seat competition and rollback after a forced booking-insert failure. |
+| Frontend flows and usability | Build signup, login, event search, booking, My Bookings and admin screens. Show clearer location, date, time and price information, a live ticket total, multiple demo events, disabled unavailable booking controls, and clear errors. | Connected the React SPA to the real API and refined the customer and admin interfaces. | I reviewed the running application and requested targeted corrections when information or controls were unclear. Demo data remains local and is not committed. |
+| Visual design and responsive behavior | Preserve the title “Event Ticket Booking System,” use a distinctive midnight-blue design, and provide a three-line navigation toggle on both desktop and mobile. | Refined typography, spacing, responsive layout and navigation, and produced desktop and phone evidence. | I rejected the earlier green screenshots because they did not match the selected build and requested matching midnight-blue screenshots. |
+| Verification and documentation | Run tests and the production build, audit the assessment edge cases, capture screenshots, document setup/admin creation/API decisions, and disclose AI use accurately. | Added regression tests, the test report, screenshots, setup instructions, design decisions, prompt-record checklist and submission notes. | The final rerun passed 32/32 tests and the Vite production build. I required claims to distinguish current evidence, earlier browser checks and anything blocked by the environment. |
 
-I used specific follow-up prompts to review the application against the assessment. I asked for clearer event locations, dates, times, and prices, a live ticket total, and a three-line navigation toggle on desktop and mobile. I selected the midnight-blue design and identified that the earlier screenshots showed a different version. I then requested matching screenshots and a final audit covering invalid quantities, duplicate codes, booking ownership, cancellation cutoffs, and competing requests for the last seat. ChatGPT/Codex assisted with implementation, testing, debugging, and documentation.
+I used specific follow-up prompts to review the application against the assessment. I asked for clearer event locations, dates, times and prices, a live ticket total, and a three-line navigation toggle on desktop and mobile. I selected the midnight-blue design and identified that earlier screenshots showed a different version. I then requested matching screenshots and a final audit covering invalid quantities, duplicate codes, booking ownership, cancellation cutoffs, transaction rollback and competing requests for the last seat.
 
-The [test report](#test-report) records the results of the audit, including the 32 passing checks, the production build, and the limits of browser verification.
+The [test report](#test-report) records the evidence, including the 32 passing checks, production build, prior desktop/mobile browser flows, and the current browser-access limit. The [conversation export checklist](prompts/README.md) lists the supplied ChatGPT/Codex records and the complete sessions still required by the assessment.
 
 ### Personal reflection
 
-My most useful change was to give the AI a specific behavior and a way to check it. For login, I specified both the success response and the error behavior. For search, I asked for a case that would fail if any supplied filter were ignored. Reviewing the running app helped me turn broad feedback into concrete changes, such as showing the total before booking and making the menu consistent across screen sizes. Catching the screenshot mismatch also taught me to verify that the code, the running build, and the submission evidence represent the same version. I am reviewing the booking, authentication, and cancellation decisions so I can explain them in the interview.
+My main learning was how to turn a broad requirement into specific changes and review the result. As I used the app, I identified details that affected clarity and asked for targeted improvements. The screenshot mismatch reinforced the importance of checking that the repository, running application, and submission evidence represent the same version. Giving the AI a specific behavior and a way to verify it made the work more reliable—for example, requiring the same login error for both invalid credential cases and a combined search test that would fail if any filter were ignored. I am reviewing the authentication, booking transaction and cancellation decisions so I can explain them in the interview.
 
-These examples summarize my instructions. The [conversation export checklist](prompts/README.md) tracks the full chat records required by the assessment.
+## Submission checklist
+
+- [x] Express and TypeScript API with persistent SQLite.
+- [x] Customer registration and login with hashed passwords and expiring bearer tokens.
+- [x] Protected event listing and combined search filters.
+- [x] Admin create, update, delete and add-seat flows with duplicate-code protection.
+- [x] Transactional booking, customer-owned history and one-time cancellation seat restoration.
+- [x] Regression coverage for malformed input, authorization, booking rollback, history-safe deletion and last-seat competition.
+- [x] Responsive midnight-blue React/Tailwind SPA with assessment title and three-line desktop/mobile navigation.
+- [x] Four matching screenshots covering events, confirmed booking, admin management and phone layout.
+- [x] Setup, admin provisioning, API, design-decision and test documentation.
+- [x] Final automated verification: 32/32 tests and production build passed.
+- [x] Public repository is the submission deliverable: https://github.com/Damavarun/incubyte-event-ticket-booking
+- [ ] Replace the partial prompt records with complete original exports or complete public share links for the implementation/final-audit session and any separate planning/project-review session.
+- [ ] Before publishing any transcript, remove the earlier GitHub device login code and only the other redactions permitted by the assessment.
+- [ ] Review and approve the personal reflection above in your own words.
+- [ ] Submit the assessment form yourself.
+
