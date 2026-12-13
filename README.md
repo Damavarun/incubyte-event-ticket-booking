@@ -129,7 +129,7 @@ I used the assessment PDF to set the scope, then gave the AI one milestone at a 
 | Refine the interface | Keep the assessment title and existing booking flows. Show city, date, time, price and a live ticket total clearly. Add several demo events and use the same three-line navigation toggle on desktop and mobile. | I reviewed the running app and selected the midnight-blue design. When the screenshots showed the earlier green version, I asked for screenshots that matched the selected build. |
 | Audit the submission | Compare every endpoint, business rule and deliverable with the PDF. Fix confirmed mismatches and record only checks that were actually run. | Codex found that unavailable events hid the booking button, reproduced the issue, and verified the disabled control after the fix. The final audit ran 24 passing test checks. |
 
-ChatGPT helped me interpret the brief and turn it into implementation instructions. Codex wrote and updated code and tests, debugged setup and Git issues, and performed implementation and audit checks. Codex also assisted with UI refinement, browser verification, and screenshots. The [test report](#test-report) records the verification evidence and its limits.
+I used ChatGPT Codex to interpret the brief, plan the implementation, write and update code and tests, and troubleshoot setup and Git issues. Codex also assisted with UI refinement, browser verification, screenshots, and the final audit. The [test report](#test-report) records the verification evidence and its limits.
 
 ### Personal reflection
 
