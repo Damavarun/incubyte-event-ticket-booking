@@ -117,13 +117,14 @@ async function signInForEventTest(
   app: ReturnType<typeof createApp>,
   db: DatabaseSync,
   role: 'admin' | 'customer',
+  account = credentials,
 ) {
-  assert.equal((await requestJson(app, '/api/auth/register', credentials)).status, 201);
+  assert.equal((await requestJson(app, '/api/auth/register', account)).status, 201);
   if (role === 'admin') {
     // Provision the test admin directly so public signup still creates only customers.
-    db.prepare("UPDATE users SET role = 'admin' WHERE email = ?").run(credentials.email);
+    db.prepare("UPDATE users SET role = 'admin' WHERE email = ?").run(account.email);
   }
-  const login = await requestJson(app, '/api/auth/login', credentials);
+  const login = await requestJson(app, '/api/auth/login', account);
   assert.equal(login.status, 200);
   assert.equal(login.body.user.role, role);
   assert.ok(login.body.token);
@@ -289,4 +290,78 @@ test('booking uses purchase price and cancellation refunds seats exactly once', 
   assert.equal((await requestJson(app, cancel, {}, customer)).status, 200);
   assert.equal((await requestJson(app, cancel, {}, customer)).status, 409);
   assert.equal(db.prepare('SELECT available_seats AS seats FROM events WHERE id = 1').get()?.seats, eventDetails.availableSeats);
+});
+
+test('admin event writes reject duplicate normalized codes without changing either event', async (t) => {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  const app = createApp(db, () => Date.parse(listingClock));
+  const admin = await signInForEventTest(app, db, 'admin');
+  const first = await requestJson(app, '/api/events', eventDetails, admin);
+  const second = await requestJson(app, '/api/events', { ...eventDetails, code: 'SECOND' }, admin);
+  assert.equal(first.status, 201);
+  assert.equal(second.status, 201);
+  const duplicate = { ...eventDetails, code: ` ${eventDetails.code.toLowerCase()} ` };
+  const created = await requestJson(app, '/api/events', duplicate, admin);
+  const updated = await requestJson(app, `/api/events/${second.body.id}`, duplicate, admin, 'PUT');
+  for (const response of [created, updated]) {
+    assert.equal(response.status, 409);
+    assert.match(response.body.error, /code already exists/i);
+  }
+  const saved = await requestJson(app, '/api/events/manage', undefined, admin);
+  assert.deepEqual(saved.body, [first.body, second.body]);
+});
+
+test('invalid quantities, overbooking and started events leave inventory and bookings unchanged', async (t) => {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  const app = createApp(db, () => Date.parse(listingClock));
+  seedEventListings(db);
+  const customer = await signInForEventTest(app, db, 'customer');
+  for (const tickets of [0, -1, 1.5, '2', undefined]) {
+    assert.equal((await requestJson(app, '/api/events/1/book', { tickets }, customer)).status, 400);
+  }
+  assert.equal((await requestJson(app, '/api/events/1/book', { tickets: eventDetails.availableSeats + 1 }, customer)).status, 409);
+  const started = db.prepare("SELECT id FROM events WHERE code = 'STARTING-NOW'").get();
+  assert.ok(started);
+  assert.equal((await requestJson(app, `/api/events/${started.id}/book`, { tickets: 1 }, customer)).status, 409);
+  assert.deepEqual((await requestJson(app, '/api/bookings/me', undefined, customer)).body, []);
+  assert.deepEqual(db.prepare('SELECT DISTINCT available_seats AS seats FROM events').all().map((row) => row.seats),
+    [eventDetails.availableSeats]);
+});
+
+test('only the owner can list or cancel their booking and cancellation closes at event start', async (t) => {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  const start = Date.parse(eventDetails.startsAt);
+  let now = start - 1000;
+  const app = createApp(db, () => now);
+  seedEventListings(db);
+  const owner = await signInForEventTest(app, db, 'customer');
+  const other = await signInForEventTest(app, db, 'customer', { ...credentials, email: 'other@example.test' });
+  const booked = await requestJson(app, '/api/events/1/book', { tickets: 1 }, owner);
+  assert.equal(booked.status, 201);
+  const cancel = `/api/bookings/${booked.body.id}/cancel`;
+  assert.deepEqual((await requestJson(app, '/api/bookings/me', undefined, other)).body, []);
+  assert.equal((await requestJson(app, cancel, {}, other)).status, 404);
+  now = start;
+  assert.equal((await requestJson(app, cancel, {}, owner)).status, 409);
+  const mine = await requestJson(app, '/api/bookings/me', undefined, owner);
+  assert.equal(mine.body[0].status, 'confirmed');
+  assert.equal(db.prepare('SELECT available_seats AS seats FROM events WHERE id = 1').get()?.seats, eventDetails.availableSeats - 1);
+});
+
+test('only one of two customer requests can book the final seat', async (t) => {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  const app = createApp(db, () => Date.parse(listingClock));
+  seedEventListings(db);
+  db.exec('UPDATE events SET available_seats = 1 WHERE id = 1');
+  const first = await signInForEventTest(app, db, 'customer');
+  const second = await signInForEventTest(app, db, 'customer', { ...credentials, email: 'other@example.test' });
+  const responses = await Promise.all([first, second].map((token) =>
+    requestJson(app, '/api/events/1/book', { tickets: 1 }, token)));
+  assert.deepEqual(responses.map((response) => response.status).sort(), [201, 409]);
+  assert.equal(db.prepare('SELECT available_seats AS seats FROM events WHERE id = 1').get()?.seats, 0);
+  assert.equal(db.prepare('SELECT COUNT(*) AS count FROM bookings WHERE event_id = 1').get()?.count, 1);
 });
