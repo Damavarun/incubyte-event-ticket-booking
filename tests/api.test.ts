@@ -6,6 +6,7 @@ import { PassThrough } from 'node:stream';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { createApp } from '../src/app.ts';
+import { manageEvents, seedDemoEvents } from '../src/events.ts';
 
 async function requestJson(app: ReturnType<typeof createApp>, path: string, data?: object, authorization?: string, method?: string) {
   const request = new IncomingMessage(new Socket());
@@ -112,6 +113,21 @@ const eventDetails = {
   priceCents: 2500,
   availableSeats: 40,
 };
+
+test('demo seed adds four upcoming events exactly once', (t) => {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  createApp(db);
+  seedDemoEvents(db);
+  seedDemoEvents(db);
+
+  const events = manageEvents(db);
+  assert.equal(events.length, 4);
+  assert.deepEqual(events.map((event) => event.code), [
+    'DEMO-JAZZ', 'DEMO-THEATRE', 'DEMO-TECH', 'DEMO-SPORT',
+  ]);
+  assert.ok(events.every((event) => Date.parse(String(event.startsAt)) > Date.parse('2026-12-13T00:00:00Z')));
+});
 
 async function signInForEventTest(
   app: ReturnType<typeof createApp>,
