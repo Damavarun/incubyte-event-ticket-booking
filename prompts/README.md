@@ -1,10 +1,10 @@
 # Assessment AI conversation records
 
-The assessment requires a complete, unedited record of every AI conversation used for this project. A share link or this index is not a substitute for the complete conversation export.
+The assessment requires the complete history of every AI conversation used for this project. It accepts original, unedited exports saved in this folder or complete public share links. A share link only qualifies if it exposes the entire conversation.
 
 ## Existing share links
 
-These are references to ChatGPT/Codex conversations, not exported transcript files:
+Browser review on December 13, 2026 confirmed these shared pages show partial excerpts, not complete conversation histories. They do not currently satisfy the history requirement:
 
 1. [Finish Event Booking Assessment](https://chatgpt.com/share/6b1e2b51-232c-83ec-9246-cc8f268d280c)
 2. [Build TDD Ticket Booking App](https://chatgpt.com/share/6b1e2842-8840-83ee-88b1-b4a538fa0324)

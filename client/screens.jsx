@@ -153,7 +153,7 @@ export function Bookings({ bookings, now, busy, loadState, cancel }) {
           <article className={box} key={booking.id}>
             <h2 className="text-xl font-bold">{booking.eventName}</h2>
             <div className="mt-2"><EventTime value={booking.startsAt} /></div>
-            <p className="my-3 text-sm">{booking.tickets} {booking.tickets === 1 ? 'ticket' : 'tickets'} � Total <strong>{price(booking.totalPriceCents)}</strong></p>
+            <p className="my-3 text-sm">{booking.tickets} {booking.tickets === 1 ? 'ticket' : 'tickets'} · Total <strong>{price(booking.totalPriceCents)}</strong></p>
             <p className={`w-fit rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${booking.status === 'confirmed' ? 'bg-emerald-50 text-emerald-800' : 'bg-stone-100 text-stone-700'}`}>{booking.status}</p>
             {booking.status === 'confirmed' && Date.parse(booking.startsAt) > now && (
               <button type="button" disabled={busy} className="mt-3" onClick={() => cancel(booking.id)}>Cancel booking</button>
@@ -219,7 +219,7 @@ export function Admin({ events, busy, change }) {
             <h2 className="text-xl font-bold">{event.name}</h2>
             <p className="mt-1 break-words text-sm text-stone-600">{event.venue}</p>
             <div className="mt-1"><EventTime value={event.startsAt} /></div>
-            <p className="mt-2 text-sm">{event.code} � {event.availableSeats} seats</p>
+            <p className="mt-2 text-sm">{event.code} · {event.availableSeats} seats</p>
             <div className="my-3 flex gap-2">
               <button type="button" disabled={busy} onClick={() => setSelected(event)}>Edit</button>
               <button type="button" disabled={busy} className="destructive-button"
