@@ -160,7 +160,7 @@ My main learning was how to turn a broad requirement into specific changes and r
 - [x] Setup, admin provisioning, API, design-decision and test documentation.
 - [x] Final automated verification: 32/32 tests and production build passed.
 - [x] Public repository is the submission deliverable: https://github.com/Damavarun/incubyte-event-ticket-booking
-- [ ] Replace the partial prompt records with complete original exports or complete public share links for the implementation/final-audit session and any separate planning/project-review session.
+- [ ] Replace the partial prompt records with complete original exports or complete public share links for the two actual conversations: **Build TDD Ticket Booking App** and **Event Ticket Booking System build and final submission audit**.
 - [ ] Before publishing any transcript, remove the earlier GitHub device login code and only the other redactions permitted by the assessment.
 - [ ] Review and approve the personal reflection above in your own words.
 - [ ] Submit the assessment form yourself.
