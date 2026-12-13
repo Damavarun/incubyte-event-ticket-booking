@@ -14,9 +14,18 @@ All five links opened during review on December 13, 2026. No GitHub device login
 
 ## Still needed
 
-- [ ] The complete implementation and final audit conversation, including earlier coding, debugging, GitHub, UI and screenshot work.
-- [ ] The complete planning and project-review conversation used to prepare development instructions and review the application, if it is a separate session.
+The five supplied links are partial records from two assessment conversations. They do not replace the complete originals required by the brief.
 
-Include every distinct AI session used for the assessment once. The supplied initial TDD record covers the early registration stage. The remaining links cover disclosure, a proposed walkthrough, and later verification. They do not include all original implementation exchanges.
+- [ ] **Build TDD Ticket Booking App** — export or create a complete public share link containing the full conversation from the initial assessment/setup and registration work through the later stage walkthrough messages.
+- [ ] **Event Ticket Booking System build and final submission audit** — export or create a complete public share link containing the full implementation, test, Git/GitHub, UI refinement, screenshot and final-audit conversation.
 
-Keep complete original exports or complete public share links. Preserve original formats and all turns. Redact only credentials, personal information and local file paths as permitted by the assessment. Remove the earlier GitHub login code before publishing. If sharing omits earlier messages, supply the original complete export or, when the tool cannot export or save the conversation, copy all messages in order and identify the tool.
+Do not add a Claude record or a separate frontend-design conversation; Varun confirmed that ChatGPT/Codex was the only AI used and that the UI requests were part of the conversations above.
+
+For each missing record:
+
+1. Open the original ChatGPT/Codex conversation.
+2. Export the complete conversation or create a public share link that starts at its first assessment message and includes every later turn.
+3. Check the shared view while signed out to confirm earlier messages were not omitted.
+4. Remove the earlier GitHub device login code. Redact only credentials, personal information and local file paths permitted by the assessment; preserve the original order and format.
+5. Replace the partial links in this file with the complete export path or complete share link. Include each conversation once.
+
