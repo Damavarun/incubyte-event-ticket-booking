@@ -1,22 +1,18 @@
-# Assessment AI conversation records
+# Assessment AI conversation links
 
-The assessment requires a complete, unedited record of every AI conversation used for this project. A share link or this index is not a substitute for the complete conversation export.
-
-## Existing share links
-
-These are references to ChatGPT/Codex conversations, not exported transcript files:
+The assessment accepts complete public share links or original conversation exports. These are the two ChatGPT/Codex links provided for this project.
 
 1. [Finish Event Booking Assessment](https://chatgpt.com/share/6b1e2b51-232c-83ec-9246-cc8f268d280c)
 2. [Build TDD Ticket Booking App](https://chatgpt.com/share/6b1e2842-8840-83ee-88b1-b4a538fa0324)
 
-Open each link and confirm it contains the full conversation. Export or save the complete history in the format provided by the tool, then place the unedited file in this `prompts/` folder. If a conversation cannot be exported or shared in full, follow the assessment's fallback: paste the complete conversation into a clearly named file and identify the AI tool. Do not use a summary or a newly reconstructed prompt list as a replacement.
+## What each chat covered
 
-## Before submission
+### Finish Event Booking Assessment
 
-- [ ] Save complete original records for every AI session used on the assessment, including any sessions not represented by the links above.
-- [ ] Reconcile the session name **Event Ticket Booking System build and final submission audit**, mentioned in the root README, with **Finish Event Booking Assessment** above. Confirm whether these are the same conversation or separate sessions.
-- [ ] Include the Copilot SDK in VS Code follow-up session used to review the assessment requirements and update the project documentation.
-- [ ] Review each exported record for the assessment-permitted redactions. The root README notes an earlier GitHub device login code; remove that credential before publishing.
-- [ ] Keep exported files complete and otherwise unchanged. Update the root README checklist only after the required records are present and checked.
+You asked whether each project stage had been verified, then asked to continue through Stages 3–9. The conversation reviewed the earlier 24-check result and gaps in event validation, authorization, seat additions, booking-history deletion, transaction rollback, and browser verification. It also discussed the Stage 4 choice between exact and partial category matching. Follow-up work recorded in the repository added regression tests and later verification, including 32 passing tests, a production build, and browser smoke testing.
 
-No transcript files are included yet because the original complete exports were not available during this documentation update. Do not submit until the checklist above is complete.
+### Build TDD Ticket Booking App
+
+You asked what Stage 5 required, especially event updates, deletion, and adding seats. You then asked for a README plan covering all nine stages, with a failing test, implementation approach, and verification for each, to work through one stage at a time. You also instructed the AI to distinguish proposed work and expected results from work and results that had actually been observed.
+
+These descriptions summarize the visible topics; they are not transcripts. The shared pages available during review displayed excerpts, so confirm that each link exposes the complete conversation before relying on it for the assessment's chat-history requirement.

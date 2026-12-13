@@ -73,11 +73,15 @@ Both event read endpoints require a bearer token. `GET /api/events` returns even
 
 ## Test report
 
-### Follow-up regression verification
+### Earlier stage-review context
 
-On Node 24.16.0, the full suite passed **32 checks** and the standard production build passed with Vite 6.0.0 after a lockfile-based dependency install. The added API tests cover malformed event fields, invalid and overflowing seat additions, missing and invalid authentication, customer access to admin routes, unknown events, and deletion with confirmed or cancelled booking history.
+Two partial excerpts supplied by the project owner describe an earlier walkthrough that reported 24 checks and identified follow-up gaps across Stages 3–9. The planned Stage 4 behavior called for exact category matching, while the implementation uses case-insensitive partial matching. The assessment requires category search but does not specify exact versus partial matching, so the implemented behavior is retained, documented, and tested. The later verification below covers the reported malformed-input, authorization, seat-addition, booking-history deletion, transaction-rollback, and stale-availability gaps; the stale last-seat race is verified at the API level rather than through a browser race.
 
-A SQLite trigger forced the booking insert to fail after the seat update. The API returned 500, the transaction restored the original inventory, no booking was recorded, and a retry succeeded after removing the test trigger. A separate two-customer scenario verified that a stale last-seat request receives 409 with an unavailable-ticket error and that the refreshed list shows zero seats. Source review confirmed that the client displays the API error and requests updated availability. The current desktop and mobile flows were not rerun in the browser because a saved permission or managed policy blocks the local preview origin. Earlier browser results remain below.
+### Current verification (December 13, 2026)
+
+On Node 24.16.0, the full suite passed **32 checks** and the standard production build passed with Vite 6.4.6 after a lockfile-based dependency install. `npm audit` and `npm audit --omit=dev` both reported zero vulnerabilities. The review also replaced two corrupted UI separator characters in booking and admin event details. The API tests cover malformed event fields, invalid and overflowing seat additions, missing and invalid authentication, customer access to admin routes, unknown events, and deletion with confirmed or cancelled booking history.
+
+A SQLite trigger forced the booking insert to fail after the seat update. The API returned 500, the transaction restored the original inventory, no booking was recorded, and a retry succeeded after removing the test trigger. A separate two-customer scenario verified that a stale last-seat request receives 409 with an unavailable-ticket error and that the refreshed list shows zero seats. A browser smoke test on December 13, 2026 used an isolated temporary database and verified admin create, edit, add-seats and delete; customer registration and login; event search and no-result feedback; a two-ticket booking and total; cancellation and restored availability; a sold-out event with a disabled booking button; and the mobile navigation toggle and Escape behavior. The started-event disabled state remains covered by the earlier static React render check. The stale last-seat race was verified through API tests and source review, not through a browser race.
 
 ### Final assessment audit
 
@@ -126,7 +130,7 @@ Varun recorded the original registration Red checkpoint locally as `7e39e3f`. Th
 
 ## My AI Usage
 
-I used ChatGPT/Codex for requirements analysis, implementation, tests, debugging, UI refinement and submission documentation. I directed the work through successive prompts, ran local Git commands when the agent could not write Git metadata, reviewed the application, and requested corrections based on what I saw. I also used Copilot SDK in VS Code for a follow-up comparison of the assessment against the repository and to clarify the remaining submission checklist. The contributions below distinguish my instructions and review from work performed by AI tools.
+I used ChatGPT/Codex for requirements analysis, implementation, tests, debugging, UI refinement and submission documentation. I directed the work through successive prompts, ran local Git commands when the agent could not write Git metadata, reviewed the application, and requested corrections based on what I saw. I also used Copilot SDK in VS Code for a follow-up assessment review, corrected two corrupted UI separators, updated Vite, ran the final checks and documented remaining submission work. The contributions below distinguish my instructions and review from work performed by AI tools.
 
 ### Where I used AI
 
@@ -134,6 +138,7 @@ I used ChatGPT/Codex for requirements analysis, implementation, tests, debugging
 | --- | --- | --- |
 | Assessment and scope | I supplied the brief and asked what to build, whether AI was permitted, whether payment processing or deployment was required, and what reviewers expected from the frontend. | Helped interpret the brief and turn it into a requirements checklist. Payment processing was excluded from scope and deployment remained optional. |
 | Architecture and learning | I requested Express with TypeScript, persistent SQLite, React and Tailwind, clear naming, short readable functions, and explanations I could use to understand the project. | Proposed the component and database structure and explained authentication, transactions, validation, and the development stages. Later response-only stage explanations were learning walkthroughs. |
+| Stage-by-stage walkthroughs | I asked whether each stage had been verified, then asked the AI to continue through Stages 3–9. I supplied two excerpts from those earlier exchanges. | ChatGPT/Codex explained the staged TDD plan and reported an earlier 24-check result with gaps then remaining. The excerpts are partial; the current test report records the later 32-check verification and the remaining browser and transcript limitations. |
 | Registration | I asked for a failing HTTP test, customer-only public signup even when an admin role was submitted, salted password hashes, and public response fields. | Wrote tests and implementation for registration, validation, normalized email, duplicate rejection and scrypt hashing. I ran local commit commands when Git writes were blocked. Original local Red commit `7e39e3f` became `19a5003` in the corrected public history. |
 | Login and protected routes | I requested valid login, identical generic errors for wrong passwords and unknown emails, expiring tokens, and checks for missing, invalid and expired tokens. | Implemented credential verification, hashed session-token storage, expiration and reusable authentication middleware. |
 | Admin event management | I asked for admin creation with SQLite persistence, customer rejection, authentication checks, duplicate codes, event edits, seat additions and deletion rules. | Implemented role checks, event validation, normalized unique codes, UTC times, inventory updates and deletion protection for booking history. Tests cover the documented behavior. |
@@ -148,7 +153,7 @@ I used ChatGPT/Codex for requirements analysis, implementation, tests, debugging
 | Git and environment troubleshooting | I asked why local commands were blocked and requested a GitHub workflow. I installed and authenticated GitHub CLI locally and returned commit hashes and output. | Diagnosed permission, PATH, authentication and dependency issues and supplied commands. After an incorrect co-author address linked an unrelated GitHub account, I requested its correction. The corrected trailer identifies ChatGPT Codex without that account association. |
 | Final audit | I requested a requirement-by-requirement review, additional edge cases, a fresh installation, tests, the production build, and a final checklist. | Added regression coverage, ran verification commands, and documented results and browser limitations. The test report above distinguishes current checks from earlier evidence. |
 | README and chat records | I asked for setup instructions, admin setup, screenshots, AI disclosure, and an index of the supplied conversation links. | Drafted and updated the documentation and reviewed accessible chat records. Some supplied links contain only later portions, so complete-history verification remains pending. |
-| Follow-up assessment comparison | I asked for the PDF requirements to be compared with the repository and for the remaining prompt-history and AI-usage work to be completed. | Copilot SDK in VS Code reviewed the assessment and repository, confirmed the application tests and build, and updated this submission guidance. It did not create replacement transcripts because the original complete conversation exports were unavailable. |
+| Follow-up assessment comparison | I asked for every PDF requirement to be checked against the repository and for the remaining prompt-history and AI-usage work to be completed. | Copilot SDK in VS Code reviewed the assessment and repository, replaced two corrupted UI separators, updated Vite to 6.4.6 after dependency advisories, and verified the app with tests, a production build, an audit and a browser smoke test. It updated this checklist but did not invent missing transcripts. |
 
 ### How I prompted and reviewed
 
@@ -177,7 +182,7 @@ The [assessment chat index](prompts/README.md) lists two supplied ChatGPT/Codex 
 - [x] Setup, admin provisioning, API, design-decision and test documentation.
 - [x] Final automated verification: 32/32 tests and production build passed.
 - [x] Public repository is the submission deliverable: https://github.com/Damavarun/incubyte-event-ticket-booking
-- [ ] Add complete, unedited original AI conversation exports for every assessment session to `prompts/`. See the [prompt-history checklist](prompts/README.md); the existing share links and this README do not satisfy the export requirement by themselves.
+- [ ] Provide the complete original conversation history for every AI session as unedited exports in `prompts/` or complete public share links. The two current share pages show only partial excerpts. See the [prompt-history checklist](prompts/README.md).
 - [ ] Before publishing any transcript, remove the earlier GitHub device login code and only the other redactions permitted by the assessment.
 - [ ] Review and approve the personal reflection above in your own words.
 - [ ] Submit the assessment form yourself.
