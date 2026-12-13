@@ -365,3 +365,161 @@ test('only one of two customer requests can book the final seat', async (t) => {
   assert.equal(db.prepare('SELECT available_seats AS seats FROM events WHERE id = 1').get()?.seats, 0);
   assert.equal(db.prepare('SELECT COUNT(*) AS count FROM bookings WHERE event_id = 1').get()?.count, 1);
 });
+
+test('malformed event fields are rejected on create and update without writing changes', async (t) => {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  const app = createApp(db, () => Date.parse(listingClock));
+  const admin = await signInForEventTest(app, db, 'admin');
+  const original = await requestJson(app, '/api/events', eventDetails, admin);
+  assert.equal(original.status, 201);
+  const path = `/api/events/${original.body.id}`;
+
+  for (const invalid of [
+    { code: '' }, { name: '  ' }, { venue: null }, { category: 2 },
+    { startsAt: 'invalid date' }, { priceCents: -1 }, { priceCents: '2500' },
+  ]) {
+    assert.equal((await requestJson(app, '/api/events', { ...eventDetails, ...invalid }, admin)).status, 400);
+    assert.equal((await requestJson(app, path, { ...eventDetails, ...invalid }, admin, 'PUT')).status, 400);
+  }
+  for (const availableSeats of [-1, 1.5, '3', undefined]) {
+    assert.equal((await requestJson(app, '/api/events', { ...eventDetails, availableSeats }, admin)).status, 400);
+  }
+  assert.deepEqual((await requestJson(app, '/api/events/manage', undefined, admin)).body, [original.body]);
+});
+
+test('invalid and overflowing seat additions leave available inventory unchanged', async (t) => {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  const app = createApp(db, () => Date.parse(listingClock));
+  seedEventListings(db);
+  const admin = await signInForEventTest(app, db, 'admin');
+  for (const seats of [undefined, 0, -1, 1.5, '2', Number.MAX_SAFE_INTEGER]) {
+    assert.equal((await requestJson(app, '/api/events/1/add-seats', { seats }, admin)).status, 400);
+  }
+  assert.equal(db.prepare('SELECT available_seats AS seats FROM events WHERE id = 1').get()?.seats, eventDetails.availableSeats);
+});
+
+test('admin routes reject missing or invalid tokens and signed-in customers', async (t) => {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  const app = createApp(db, () => Date.parse(listingClock));
+  seedEventListings(db);
+  const originalCount = db.prepare('SELECT COUNT(*) AS count FROM events').get()?.count;
+  const customer = await signInForEventTest(app, db, 'customer');
+  const forged = `Bearer ${'a'.repeat(43)}`;
+  const requests = [
+    { path: '/api/events/manage', method: 'GET' },
+    { path: '/api/events', method: 'POST', data: { ...eventDetails, code: 'NEW' } },
+    { path: '/api/events/1', method: 'PUT', data: { ...eventDetails, name: 'New name' } },
+    { path: '/api/events/1', method: 'DELETE' },
+    { path: '/api/events/1/add-seats', method: 'POST', data: { seats: 5 } },
+  ];
+  for (const { path, method, data } of requests) {
+    for (const [token, status] of [[undefined, 401], [forged, 401], [customer, 403]] as const) {
+      const response = await requestJson(app, path, data, token, method);
+      assert.equal(response.status, status, method + ' ' + path);
+    }
+  }
+  assert.equal(db.prepare('SELECT COUNT(*) AS count FROM events').get()?.count, originalCount);
+  assert.deepEqual({ ...db.prepare('SELECT name, available_seats AS seats FROM events WHERE id = 1').get() },
+    { name: eventDetails.name, seats: eventDetails.availableSeats });
+});
+
+test('admin update, deletion and seat addition return 404 for unknown events', async (t) => {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  const app = createApp(db, () => Date.parse(listingClock));
+  const admin = await signInForEventTest(app, db, 'admin');
+
+  assert.equal((await requestJson(app, '/api/events/999', eventDetails, admin, 'PUT')).status, 404);
+  assert.equal((await requestJson(app, '/api/events/999', undefined, admin, 'DELETE')).status, 404);
+  assert.equal((await requestJson(app, '/api/events/999/add-seats', { seats: 10 }, admin)).status, 404);
+});
+
+test('events with confirmed or cancelled booking history cannot be deleted', async (t) => {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  const app = createApp(db, () => Date.parse(listingClock));
+  seedEventListings(db);
+  const admin = await signInForEventTest(app, db, 'admin', { ...credentials, email: 'admin@example.test' });
+  const customer = await signInForEventTest(app, db, 'customer');
+  const booked = await requestJson(app, '/api/events/1/book', { tickets: 1 }, customer);
+  assert.equal(booked.status, 201);
+  const remove = () => requestJson(app, '/api/events/1', undefined, admin, 'DELETE');
+  assert.equal((await remove()).status, 409);
+  assert.equal((await requestJson(app, `/api/bookings/${booked.body.id}/cancel`, {}, customer)).status, 200);
+  assert.equal((await remove()).status, 409);
+  assert.ok(db.prepare('SELECT id FROM events WHERE id = 1').get());
+  const history = await requestJson(app, '/api/bookings/me', undefined, customer);
+  assert.deepEqual(history.body.map(({ id, status }) => ({ id, status })), [{ id: booked.body.id, status: 'cancelled' }]);
+});
+
+test('a booking insert failure rolls back the seat decrement', async (t) => {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  const app = createApp(db, () => Date.parse(listingClock));
+  app.set('env', 'test');
+  seedEventListings(db);
+  const customer = await signInForEventTest(app, db, 'customer');
+  db.exec(`
+    CREATE TRIGGER fail_booking BEFORE INSERT ON bookings
+    BEGIN
+      SELECT RAISE(ABORT, 'forced insert failure');
+    END;
+  `);
+
+  const result = await requestJson(app, '/api/events/1/book', { tickets: 2 }, customer);
+  assert.equal(result.status, 500);
+  assert.equal(db.prepare('SELECT available_seats AS seats FROM events WHERE id = 1').get()?.seats, eventDetails.availableSeats);
+  assert.equal(db.prepare('SELECT COUNT(*) AS count FROM bookings').get()?.count, 0);
+  db.exec('DROP TRIGGER fail_booking');
+  assert.equal((await requestJson(app, '/api/events/1/book', { tickets: 2 }, customer)).status, 201);
+});
+
+test('category search uses case-insensitive substrings and reversed ranges have no results', async (t) => {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  const app = createApp(db, () => Date.parse(listingClock));
+  seedEventListings(db);
+  const customer = await signInForEventTest(app, db, 'customer');
+  const search = (params: Record<string, string>) =>
+    requestJson(app, `/api/events/search?${new URLSearchParams(params)}`, undefined, customer);
+  const category = await search({ category: 'mUs' });
+  assert.equal(category.status, 200);
+  assert.ok(category.body.some((event) => event.code === eventDetails.code));
+  assert.ok(category.body.every((event) => event.category === 'Music'));
+
+  const emptySearches: Record<string, string>[] = [
+    { from: '2030-06-30', to: '2030-06-10' },
+    { minPrice: '50', maxPrice: '25' },
+    { category: 'no such category' },
+  ];
+  for (const params of emptySearches) {
+    assert.deepEqual(await search(params), { status: 200, body: [] });
+  }
+  assert.equal((await search({ from: 'invalid' })).status, 400);
+  assert.equal((await search({ minPrice: 'invalid' })).status, 400);
+});
+
+test('stale last-seat availability is rejected with an error and a refresh reads zero seats', async (t) => {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  const app = createApp(db, () => Date.parse(listingClock));
+  seedEventListings(db);
+  db.exec('UPDATE events SET available_seats = 1 WHERE id = 1');
+  const buyer = await signInForEventTest(app, db, 'customer');
+  const stale = await signInForEventTest(app, db, 'customer', { ...credentials, email: 'other@example.test' });
+  const list = async () => {
+    const response = await requestJson(app, '/api/events', undefined, stale);
+    assert.equal(response.status, 200);
+    return response.body.find((event) => event.id === 1);
+  };
+  assert.equal((await list())?.availableSeats, 1);
+  assert.equal((await requestJson(app, '/api/events/1/book', { tickets: 1 }, buyer)).status, 201);
+  const rejected = await requestJson(app, '/api/events/1/book', { tickets: 1 }, stale);
+  assert.equal(rejected.status, 409);
+  assert.match(rejected.body.error, /unavailable/i);
+  assert.equal((await list())?.availableSeats, 0);
+  assert.deepEqual((await requestJson(app, '/api/bookings/me', undefined, stale)).body, []);
+});
