@@ -4,13 +4,15 @@ An Incubyte TDD kata that uses Express, TypeScript, SQLite, React, and Tailwind.
 
 ## Screenshots
 
+These four screenshots show the final midnight-blue build running locally with demo data. Codex captured the event list, a confirmed booking, and admin management in the browser, plus the event list at 390px. The production build and all 20 tests passed.
+
 | Browse and book | My bookings |
 | --- | --- |
-| ![Event list with booking total](docs/screenshots/desktop-events.png) | ![Customer booking](docs/screenshots/desktop-bookings.png) |
+| ![Event list with booking total](docs/screenshots/desktop-events.jpg) | ![Customer booking](docs/screenshots/desktop-bookings.jpg) |
 
 | Manage events (admin) | Phone layout |
 | --- | --- |
-| ![Admin event management](docs/screenshots/desktop-admin.png) | <img src="docs/screenshots/mobile-events.png" alt="Event list on a phone" width="260"> |
+| ![Admin event management](docs/screenshots/desktop-admin.jpg) | <img src="docs/screenshots/mobile-events.jpg" alt="Event list on a phone" width="260"> |
 
 ## Run locally
 
@@ -80,7 +82,7 @@ Both event read endpoints require a bearer token. `GET /api/events` returns even
 | Public repository access | Varun verified that the public repository URL returned HTTP 200 without GitHub authentication. |
 | Independent test run | Codex matched the app and test sources against GitHub and ran `npm test` on Node 24.16.0. All 20 checks passed, including admin event management, customer search, booking, cancellation, and seat restoration. |
 | Local preview | Codex compiled and started an offline preview with local demo accounts and events. The SQLite database and demo credentials are outside the repository. |
-| Browser check on December 12, 2026 | Claude ran the customer and admin flows in headless Chromium at 1280px and 390px widths, on a clone of `5667a4d` with the label fix below. All scripted checks passed and the screenshots above come from this run. |
+| Browser check on December 12, 2026 | Claude ran the customer and admin flows in headless Chromium at 1280px and 390px widths, on a clone of `5667a4d` with the label fix below. All scripted checks passed on that earlier design. |
 | Codex browser recheck | In the fresh clone, Codex verified admin event creation, customer sign-up and sign-in, a two-ticket booking and cancellation. At 390px, the three-line menu worked and the page had no horizontal overflow. |
 | Label fix | The patch restores the rupee sign and separators that had been saved as `?` and replacement characters in `client/screens.jsx`. `npm test` passed all 20 tests and `npm run build` passed with the fix applied. |
 
@@ -104,6 +106,8 @@ Event listing and search Red commit captured the missing routes. The previous ei
 Varun recorded the original registration Red checkpoint locally as `7e39e3f`. The rewritten public GitHub history records that checkpoint as `19a5003`. ChatGPT Codex reproduced both Red failures from the original local checkpoint and reran `npm test` after implementation. Both registration tests passed.
 
 ## My AI Usage
+
+For the final presentation, I asked ChatGPT Codex to restore the midnight-blue design and capture matching browser screenshots. Codex restored the frontend, verified the build and automated tests, and captured the customer and admin screens using local demo data.
 
 For the last verification pass, I asked Claude to check the status of the submission. Claude found and fixed the garbled price and booking labels, ran the browser checks, captured the screenshots and updated this report. ChatGPT Codex applied the supplied patch to a fresh clone of the public repository, reran the tests and production build, and independently checked the customer and admin flows in the browser.
 
