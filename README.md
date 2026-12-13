@@ -132,10 +132,10 @@ I used the assessment PDF to set the scope, then gave the AI one milestone at a 
 | --- | --- | --- |
 | Define the project | Use the assessment PDF as the source of truth. Build with Express, TypeScript, persistent SQLite, and a React SPA. Keep the code readable enough to discuss in an interview. | I asked Codex to inspect the existing files and commits first, then continue from the next incomplete milestone. |
 | Build in TDD milestones | Make the login tests fail before implementing login. Return the same `401` for a wrong password and an unknown email, and keep password hashes out of responses. For event search, test each filter and prove they work together. | I asked for verified Red and Green results, narrow staging, and commit hashes. I made local commits when the workspace blocked Git writes. |
-| Refine the interface | Keep the assessment title and existing booking flows. Show city, date, time, price and a live ticket total clearly. Add several demo events and use the same three-line navigation toggle on desktop and mobile. | I reviewed the running app and selected the midnight-blue design. When the screenshots showed the earlier green version, I asked for screenshots that matched the selected build. |
-| Audit the submission | Compare every endpoint, business rule and deliverable with the PDF. Fix confirmed mismatches and record only checks that were actually run. | Codex found that unavailable events hid the booking button, reproduced the issue, and verified the disabled control after the fix. The final audit ran 24 passing test checks. |
 
-I used ChatGPT Codex to interpret the brief, plan the implementation, write and update code and tests, and troubleshoot setup and Git issues. Codex also assisted with UI refinement, browser verification, screenshots, and the final audit. The [test report](#test-report) records the verification evidence and its limits.
+I used specific follow-up prompts to review the application against the assessment. I asked for clearer event locations, dates, times, and prices, a live ticket total, and a three-line navigation toggle on desktop and mobile. I selected the midnight-blue design and identified that the earlier screenshots showed a different version. I then requested matching screenshots and a final audit covering invalid quantities, duplicate codes, booking ownership, cancellation cutoffs, and competing requests for the last seat. ChatGPT/Codex assisted with implementation, testing, debugging, and documentation.
+
+The [test report](#test-report) records the results of the audit, including the 32 passing checks, the production build, and the limits of browser verification.
 
 ### Personal reflection
 
