@@ -121,33 +121,19 @@ Varun recorded the original registration Red checkpoint locally as `7e39e3f`. Th
 
 ## My AI Usage
 
-For the final audit, I asked Codex to check each requirement against the repository and the submitted screenshots. Codex added and ran the booking and event regression tests, reproduced the missing unavailable-event button with a static React render check, and verified the disabled control after fixing it. The frontend-design skill provided UI guidance during refinement. Codex implemented the styling and interaction changes. I reviewed the city, date, time, price and live total, requested the three-line menu on both widths, and selected the midnight-blue version after spotting a mismatch with the earlier green screenshots.
+I used the assessment PDF to set the scope, then gave the AI one milestone at a time. My prompts specified what to preserve, what to change, and how to verify the result. I reviewed the running app, made design decisions, and ran local Git commands when Codex could not write to the repository.
 
-For the final presentation, I asked ChatGPT Codex to restore the midnight-blue design and capture matching browser screenshots. Codex restored the frontend, verified the build and automated tests, and captured the customer and admin screens using local demo data.
-
-For the last verification pass, I asked Claude to check the status of the submission. Claude found and fixed the garbled price and booking labels, ran the browser checks, captured the screenshots and updated this report. ChatGPT Codex applied the supplied patch to a fresh clone of the public repository, reran the tests and production build, and independently checked the customer and admin flows in the browser.
-
-For the submission pass, I asked ChatGPT Codex to run and document the published build. Codex compared the local application and test sources with GitHub, compiled and started a local preview, seeded demo data locally, reran the API suite, and recorded my fresh-clone and unauthenticated access results separately. Local browser access was blocked, so no UI or screenshot results were recorded for this pass.
-
-For the final UI review, I asked ChatGPT Codex to compare the public frontend with the local updates and keep the assessment title, booking flows and three-line menu. Codex retained the existing interactions, refined the responsive ticket programme layout, added keyboard focus handling for the menu, ran the API suite and compiled an offline frontend preview. The verification limits are recorded in the test report.
-
-For event listing and search, I asked ChatGPT Codex to reuse the local Red tests and complete the TDD cycle on GitHub. Codex ran the Red suite, committed the tests, implemented both authenticated routes with parameterized SQLite queries, and verified the full Green suite.
-
-| Session | What I asked for | Contribution and verification |
+| Stage | What I asked for | How I checked the result |
 | --- | --- | --- |
-| Separate planning chat in ChatGPT | Interpret the brief and prepare instructions for the build | Helped turn the brief into a build prompt. The complete chat export is pending. |
-| Initial build in ChatGPT Codex | Map the brief and start test-first implementation | Drafted the requirements checklist and registration tests. Both registration tests reached their intended Red state. |
-| Continuation in ChatGPT Codex | Check the existing repository, continue TDD, build screens, and document test and submission evidence | Reread the four-page brief, reran both existing Red tests, confirmed the Git write error, drafted the React screens and verified three request-helper behaviors. No commit was created. |
-| Registration Green in ChatGPT Codex | Verify the Red commit, implement public registration, rerun both tests, and update the README | Verified Varun's Red commit, implemented the route and SQLite account storage, injected an isolated database into the HTTP test, and verified both tests and the additional registration checks above. |
-| Login and bearer authentication in ChatGPT Codex | Write the Red login tests, then verify the checkpoint and implement login and reusable authentication | Varun committed the login Red tests. Codex verified the commit, observed the protected-route test fail before implementation, added credential checks and expiring SQLite sessions, and ran all five tests successfully. |
-| Event creation in ChatGPT Codex | Test admin creation, SQLite persistence, and authorization before implementing the endpoint | Varun committed the Red tests. Codex verified the commit, added the event route with bearer authentication and an admin role check, and ran all eight tests successfully. |
+| Define the project | Use the assessment PDF as the source of truth. Build with Express, TypeScript, persistent SQLite, and a React SPA. Keep the code readable enough to discuss in an interview. | I asked Codex to inspect the existing files and commits first, then continue from the next incomplete milestone. |
+| Build in TDD milestones | Make the login tests fail before implementing login. Return the same `401` for a wrong password and an unknown email, and keep password hashes out of responses. For event search, test each filter and prove they work together. | I asked for verified Red and Green results, narrow staging, and commit hashes. I made local commits when the workspace blocked Git writes. |
+| Refine the interface | Keep the assessment title and existing booking flows. Show city, date, time, price and a live ticket total clearly. Add several demo events and use the same three-line navigation toggle on desktop and mobile. | I reviewed the running app and selected the midnight-blue design. When the screenshots showed the earlier green version, I asked for screenshots that matched the selected build. |
+| Audit the submission | Compare every endpoint, business rule and deliverable with the PDF. Fix confirmed mismatches and record only checks that were actually run. | Codex found that unavailable events hid the booking button, reproduced the issue, and verified the disabled control after the fix. The final audit ran 24 passing test checks. |
+
+ChatGPT helped me interpret the brief and turn it into implementation instructions. Codex wrote and updated code and tests, debugged setup and Git issues, and performed implementation and audit checks. Claude handled a separate verification pass, fixed garbled price and booking labels, ran browser checks, and captured screenshots. The frontend-design skill provided design guidance during refinement. The [test report](#test-report) records the verification evidence and its limits.
 
 ### Personal reflection
 
-I used ChatGPT/Codex to interpret the assessment, plan the implementation, write tests and code, troubleshoot setup issues, and verify the application. I also used Claude for a verification pass and screenshot work, and used the frontend-design skill during UI refinement.
+My most useful change was to give the AI a specific behavior and a way to check it. For login, I specified both the success response and the error behavior. For search, I asked for a case that would fail if any supplied filter were ignored. Reviewing the running app helped me turn broad feedback into concrete changes, such as showing the total before booking and making the menu consistent across screen sizes. Catching the screenshot mismatch also taught me to verify that the code, the running build, and the submission evidence represent the same version. I am reviewing the booking, authentication, and cancellation decisions so I can explain them in the interview.
 
-I reviewed the running application and asked for specific improvements. These included clearer city, date, time and price information, a live booking total, multiple demo events, and a three-line navigation toggle on desktop and mobile. When the screenshots showed the green design, I identified the mismatch and requested the midnight-blue version with matching screenshots.
-
-AI helped me work through implementation and environment problems, while the tests and browser checks provided evidence that the changes worked. I ran local Git commands when the agent could not write commits. This experience showed me the importance of checking AI output, keeping the published app and documentation consistent, and recording the assistance transparently.
-
-See the [conversation export checklist](prompts/README.md).
+These examples summarize my instructions. The [conversation export checklist](prompts/README.md) tracks the full chat records required by the assessment.
