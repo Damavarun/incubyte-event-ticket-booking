@@ -7,7 +7,9 @@
 | Build TDD Ticket Booking App | ChatGPT/Codex | [Original shared conversation](https://chatgpt.com/share/6b1e201a-a37c-83ee-9420-2121d068ea92) | Opens with the assessment build prompt and includes the follow-up about continuing registration. The visible record contains two user messages and two assistant responses and ends at the initial Git write blocker. |
 | Finish Event Booking Assessment | ChatGPT/Codex | [Shared disclosure discussion](https://chatgpt.com/share/6b1e1f28-056c-83ec-867b-ba50a1804991?no_universal_links=1) | The supplied link shows three user messages and three assistant responses about the AI disclosure and checklist. Earlier implementation and audit exchanges are absent from the visible record. |
 
-Both links opened during review on December 13, 2026. No GitHub device login code or common API-token pattern was found in the visible conversation text. This review covers the content visible at that time.
+| Build project with AI disclosure | ChatGPT/Codex | [Shared record-submission discussion](https://chatgpt.com/share/6b1e203a-e7f4-83ee-8467-0c418faf064c) | Shows four user messages and four assistant responses about providing complete chat records and reviewing the first share link. The visible record starts with the question about adding complete chats; earlier planning and development messages are absent. |
+
+All three links opened during review on December 13, 2026. No GitHub device login code or common API-token pattern was found in the visible conversation text. This review covers the content visible at that time.
 
 ## Still needed
 
