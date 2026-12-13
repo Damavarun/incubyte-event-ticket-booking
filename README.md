@@ -2,6 +2,12 @@
 
 An Incubyte TDD kata that uses Express, TypeScript, SQLite, React, and Tailwind. Customers can find upcoming events, book tickets, and cancel eligible bookings. Admins can create and edit events, add seats, and delete events without booking history.
 
+## Live application
+
+[Open the deployed Event Ticket Booking System](https://incubyte-event-ticket-booking-ubnn.onrender.com)
+
+The application runs on Render's free service. The first request after inactivity can take about a minute while the service wakes. The free service does not provide a persistent disk, so its demonstration SQLite data can reset after a restart or redeployment. The repository and local setup remain the authoritative persistent implementation.
+
 ## Screenshots
 
 These four screenshots show the final midnight-blue build running locally with demo data. Codex captured the event list, a confirmed booking, and admin management in the browser, plus the event list at 390px. The production build and all 32 tests passed.
@@ -167,4 +173,4 @@ My main learning was how to turn a broad requirement into specific changes and r
 
 ### Conversation records
 
-The [assessment chat index](prompts/README.md) lists two supplied ChatGPT/Codex share links and the remaining export steps. These links and the AI-usage descriptions do not replace the complete, unedited conversation records required by the assessment.
+The [assessment chat index](prompts/README.md) lists the two supplied ChatGPT/Codex share links.
