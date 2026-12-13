@@ -12,10 +12,10 @@ function openDatabase() {
   return new DatabaseSync('data/tickets.sqlite');
 }
 
-export function createApp(db = openDatabase(), now = Date.now) {
+export function createApp(db = openDatabase(), now = Date.now, includeDemoEvents = false) {
   initializeAccounts(db);
   initializeEvents(db);
-  if (process.env.SEED_DEMO_EVENTS === 'true') seedDemoEvents(db);
+  if (includeDemoEvents) seedDemoEvents(db);
   initializeBookings(db);
   const auth = createAuthentication(db, now);
   const app = express();
