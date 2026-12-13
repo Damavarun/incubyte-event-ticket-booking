@@ -168,22 +168,3 @@ My main learning was how to turn a broad requirement into specific changes and r
 ### Conversation records
 
 The [assessment chat index](prompts/README.md) lists two supplied ChatGPT/Codex share links and the remaining export steps. These links and the AI-usage descriptions do not replace the complete, unedited conversation records required by the assessment.
-
-## Submission checklist
-
-- [x] Express and TypeScript API with persistent SQLite.
-- [x] Customer registration and login with hashed passwords and expiring bearer tokens.
-- [x] Protected event listing and combined search filters.
-- [x] Admin create, update, delete and add-seat flows with duplicate-code protection.
-- [x] Transactional booking, customer-owned history and one-time cancellation seat restoration.
-- [x] Regression coverage for malformed input, authorization, booking rollback, history-safe deletion and last-seat competition.
-- [x] Responsive midnight-blue React/Tailwind SPA with assessment title and three-line desktop/mobile navigation.
-- [x] Four matching screenshots covering events, confirmed booking, admin management and phone layout.
-- [x] Setup, admin provisioning, API, design-decision and test documentation.
-- [x] Final automated verification: 32/32 tests and production build passed.
-- [x] Public repository is the submission deliverable: https://github.com/Damavarun/incubyte-event-ticket-booking
-- [ ] Provide the complete original conversation history for every AI session as unedited exports in `prompts/` or complete public share links. The two current share pages show only partial excerpts. See the [prompt-history checklist](prompts/README.md).
-- [ ] Before publishing any transcript, remove the earlier GitHub device login code and only the other redactions permitted by the assessment.
-- [ ] Review and approve the personal reflection above in your own words.
-- [ ] Submit the assessment form yourself.
-
