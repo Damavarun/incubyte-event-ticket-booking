@@ -6,11 +6,11 @@ An Incubyte TDD kata that uses Express, TypeScript, SQLite, React, and Tailwind.
 
 [Open the deployed Event Ticket Booking System](https://incubyte-event-ticket-booking-ubnn.onrender.com)
 
-The application runs on Render's free service. The first request after inactivity can take about a minute while the service wakes. The free service does not provide a persistent disk, so its demonstration SQLite data can reset after a restart or redeployment. The repository and local setup remain the authoritative persistent implementation.
+The application runs on Render's free service with four idempotent demo events: Chennai Jazz Evening, Bengaluru Theatre Festival, Hyderabad Developer Conference, and Pune Futsal Championship. Create a customer account to browse and book them. The first request after inactivity can take about a minute while the service wakes. The free service does not provide a persistent disk, so its demonstration SQLite data can reset after a restart or redeployment. The repository and local setup remain the authoritative persistent implementation.
 
 ## Screenshots
 
-These four screenshots show the final midnight-blue build running locally with demo data. Codex captured the event list, a confirmed booking, and admin management in the browser, plus the event list at 390px. The production build and all 32 tests passed.
+These four screenshots show the final midnight-blue build running locally with demo data. Codex captured the event list, a confirmed booking, and admin management in the browser, plus the event list at 390px. The production build and all 33 tests passed.
 
 | Browse and book | My bookings |
 | --- | --- |
@@ -44,7 +44,7 @@ $env:ADMIN_PASSWORD = [System.Net.NetworkCredential]::new('', $secret).Password
 try { npm run admin } finally { Remove-Item Env:ADMIN_PASSWORD }
 ```
 
-Use that account to create a future event. Demo events and bookings live in the local SQLite database. The repository contains test fixtures and starts without seeded demo data. The city field is optional and is saved as part of the venue so it can be searched. The UI displays ticket prices in INR and shows event times in the viewer’s local time zone. Sign out and create a customer account through the signup form to search, book, and cancel. The admin command creates a new account and rejects an existing email.
+Use that account to create a future event. Demo events and bookings live in the local SQLite database. The repository contains test fixtures and local runs start without seeded demo data. Hosted demo events are enabled only through the deployment environment. The city field is optional and is saved as part of the venue so it can be searched. The UI displays ticket prices in INR and shows event times in the viewer’s local time zone. Sign out and create a customer account through the signup form to search, book, and cancel. The admin command creates a new account and rejects an existing email.
 
 ## API
 
@@ -85,7 +85,7 @@ Two partial excerpts supplied by the project owner describe an earlier walkthrou
 
 ### Current verification (December 13, 2026)
 
-On Node 24.16.0, the full suite passed **32 checks** and the standard production build passed with Vite 6.4.6 after a lockfile-based dependency install. `npm audit` and `npm audit --omit=dev` both reported zero vulnerabilities. The review also replaced two corrupted UI separator characters in booking and admin event details. The API tests cover malformed event fields, invalid and overflowing seat additions, missing and invalid authentication, customer access to admin routes, unknown events, and deletion with confirmed or cancelled booking history.
+On Node 24.16.0, the full suite passed **33 checks** and the standard production build passed with Vite 6.4.6 after a lockfile-based dependency install. `npm audit` and `npm audit --omit=dev` both reported zero vulnerabilities. The review also replaced two corrupted UI separator characters in booking and admin event details. The API tests cover malformed event fields, invalid and overflowing seat additions, missing and invalid authentication, customer access to admin routes, unknown events, and deletion with confirmed or cancelled booking history.
 
 A SQLite trigger forced the booking insert to fail after the seat update. The API returned 500, the transaction restored the original inventory, no booking was recorded, and a retry succeeded after removing the test trigger. A separate two-customer scenario verified that a stale last-seat request receives 409 with an unavailable-ticket error and that the refreshed list shows zero seats. A browser smoke test on December 13, 2026 used an isolated temporary database and verified admin create, edit, add-seats and delete; customer registration and login; event search and no-result feedback; a two-ticket booking and total; cancellation and restored availability; a sold-out event with a disabled booking button; and the mobile navigation toggle and Escape behavior. The started-event disabled state remains covered by the earlier static React render check. The stale last-seat race was verified through API tests and source review, not through a browser race.
 
@@ -101,7 +101,7 @@ At the start of the audit, `main` was one README-only commit ahead of midnight-b
 | Ticket purchase and availability | SQLite transactions record the customer, event, quantity, total at purchase, booking time and status alongside seat changes. Tests cover invalid quantities, overbooking, started events, purchase-price preservation and two requests for the last seat. |
 | Booking list and cancellation | Tests verify ownership, the exact event-start cutoff, restoration of seats and rejection of a second cancellation. |
 | React, HTML5, CSS3 and Tailwind frontend | Source review confirmed sign-up, sign-in, event browsing and filters, quantity and price preview, My Bookings and cancellation, and all four admin actions. A static React render check failed on the old hidden booking control and passed after the fix for available, sold-out and started events. |
-| Verification scope | Codex ran the final API suite and production build from the audited source. All 32 checks passed and Vite 6.0.0 built successfully. The managed browser still blocks the local preview origin, so the latest stale-seat scenario is verified by API testing and source review; earlier desktop and mobile browser evidence remains recorded below. |
+| Verification scope | Codex ran the final API suite and production build from the audited source. All 33 checks passed and Vite 6.0.0 built successfully. The managed browser still blocks the local preview origin, so the latest stale-seat scenario is verified by API testing and source review; earlier desktop and mobile browser evidence remains recorded below. |
 
 ### Submission verification
 
@@ -144,7 +144,7 @@ I used ChatGPT/Codex for requirements analysis, implementation, tests, debugging
 | --- | --- | --- |
 | Assessment and scope | I supplied the brief and asked what to build, whether AI was permitted, whether payment processing or deployment was required, and what reviewers expected from the frontend. | Helped interpret the brief and turn it into a requirements checklist. Payment processing was excluded from scope and deployment remained optional. |
 | Architecture and learning | I requested Express with TypeScript, persistent SQLite, React and Tailwind, clear naming, short readable functions, and explanations I could use to understand the project. | Proposed the component and database structure and explained authentication, transactions, validation, and the development stages. Later response-only stage explanations were learning walkthroughs. |
-| Stage-by-stage walkthroughs | I asked whether each stage had been verified, then asked the AI to continue through Stages 3–9. I supplied two excerpts from those earlier exchanges. | ChatGPT/Codex explained the staged TDD plan and reported an earlier 24-check result with gaps then remaining. The excerpts are partial; the current test report records the later 32-check verification and the remaining browser and transcript limitations. |
+| Stage-by-stage walkthroughs | I asked whether each stage had been verified, then asked the AI to continue through Stages 3–9. I supplied two excerpts from those earlier exchanges. | ChatGPT/Codex explained the staged TDD plan and reported an earlier 24-check result with gaps then remaining. The excerpts are partial; the current test report records the later 33-check verification and the remaining browser and transcript limitations. |
 | Registration | I asked for a failing HTTP test, customer-only public signup even when an admin role was submitted, salted password hashes, and public response fields. | Wrote tests and implementation for registration, validation, normalized email, duplicate rejection and scrypt hashing. I ran local commit commands when Git writes were blocked. Original local Red commit `7e39e3f` became `19a5003` in the corrected public history. |
 | Login and protected routes | I requested valid login, identical generic errors for wrong passwords and unknown emails, expiring tokens, and checks for missing, invalid and expired tokens. | Implemented credential verification, hashed session-token storage, expiration and reusable authentication middleware. |
 | Admin event management | I asked for admin creation with SQLite persistence, customer rejection, authentication checks, duplicate codes, event edits, seat additions and deletion rules. | Implemented role checks, event validation, normalized unique codes, UTC times, inventory updates and deletion protection for booking history. Tests cover the documented behavior. |
